@@ -114,7 +114,6 @@ HELP_TEXT = (
     "about the target (you get 90 seconds)\n"
     "5️⃣ Back in the group, I post all statements (numbered, anonymous). "
     "The target guesses who wrote each one by tapping a name. "
-    "A name that is already picked disappears from the next options\n"
     "6️⃣ Every correct guess gives the target <b>+2 points</b>. "
     "Results are revealed only after the round ends\n"
     "7️⃣ After 30 seconds the next round starts. "
@@ -158,16 +157,16 @@ async def help_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
 async def leaderboard_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     chat = update.effective_chat
     if chat.type == "private":
-        await update.message.reply_text("Leaderboard sirf group me dekh sakte ho. Group me /leaderboard likho. 🏆")
+        await update.message.reply_text("You can only view the leaderboard in a group. Type /leaderboard in the group 🏆")
         return
     try:
         data = await asyncio.to_thread(_load_chat, chat.id)
     except Exception:
         logging.exception("leaderboard load failed")
-        await update.message.reply_text("⚠️ Leaderboard abhi load nahi ho paya, thodi der baad try karo.")
+        await update.message.reply_text("⚠️ Couldn't load the leaderboard right now, please try again after a little while")
         return
     if not data:
-        await update.message.reply_text("Abhi is group me koi game complete nahi hua. /game se start karo! 🎮")
+        await update.message.reply_text("No games have been completed in this group yet. Start with /game! 🎮")
         return
     ranking = sorted(data.values(), key=lambda e: (-e["points"], -e["games"]))
     medals = ["🥇", "🥈", "🥉"]
@@ -186,10 +185,10 @@ async def leaderboard_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
 async def game_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     chat = update.effective_chat
     if chat.type == "private":
-        await update.message.reply_text("Ye game group me khelte hain. Mujhe group me add karke /game likho.")
+        await update.message.reply_text("This game is played in a group. Add me to a group and type /game")
         return
     if chat.id in games:
-        await update.message.reply_text("Is group me game pehle se chal raha hai!")
+        await update.message.reply_text("game is already in progress in this group!")
         return
 
     g = {
@@ -272,7 +271,7 @@ async def start_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
         return
     g = games.get(chat_id)
     if not g or g["phase"] != "statements" or user.id not in g["givers"]:
-        await update.message.reply_text("Abhi tumhare liye koi game statement nahi maang raha.")
+        await update.message.reply_text("You don't need to submit a statement right now because you are the target..")
         return
     if user.id in g["statements"]:
         await update.message.reply_text("Tum statement de chuke ho. Group me wapas jao ✅")
@@ -312,7 +311,7 @@ async def run_game(app, chat_id):
     try:
         # JOIN PHASE
         await asyncio.sleep(JOIN_TIME - 30)
-        await bot.send_message(chat_id, "⏳ Sirf 30 second bache hain! Jaldi /join karo.")
+        await bot.send_message(chat_id, "⏳ Only 30 seconds left! Type /join quickly.")
         await asyncio.sleep(30)
 
         players = g["players"]
