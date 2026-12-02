@@ -4,10 +4,12 @@ Run: BOT_TOKEN=xxxx python bot.py
 """
 import asyncio
 import html
+import json
 import logging
 import os
 import random
 import threading
+import urllib.request
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
 from telegram import BotCommand, InlineKeyboardButton, InlineKeyboardMarkup, Update
@@ -35,6 +37,71 @@ logging.basicConfig(level=logging.INFO)
 games = {}   # chat_id -> game dict
 dm_map = {}  # user_id -> chat_id (kis game ke liye statement de raha hai)
 
+# ---------------- LEADERBOARD STORAGE ----------------
+# Default: JSON file. Agar UPSTASH_REDIS_REST_URL aur UPSTASH_REDIS_REST_TOKEN set hain
+# to free Upstash Redis use hoga (data restart/redeploy pe bhi bacha rehta hai).
+DATA_FILE = os.environ.get("DATA_FILE", "leaderboard.json")
+REDIS_URL = os.environ.get("UPSTASH_REDIS_REST_URL")
+REDIS_TOKEN = os.environ.get("UPSTASH_REDIS_REST_TOKEN")
+_file_lock = threading.Lock()
+
+
+def _redis(cmd):
+    req = urllib.request.Request(
+        REDIS_URL,
+        data=json.dumps(cmd).encode(),
+        headers={"Authorization": f"Bearer {REDIS_TOKEN}", "Content-Type": "application/json"},
+    )
+    with urllib.request.urlopen(req, timeout=10) as r:
+        return json.loads(r.read())["result"]
+
+
+def _load_chat(chat_id):
+    if REDIS_URL and REDIS_TOKEN:
+        raw = _redis(["HGET", "leaderboard", str(chat_id)])
+        return json.loads(raw) if raw else {}
+    with _file_lock:
+        try:
+            with open(DATA_FILE, encoding="utf-8") as f:
+                return json.load(f).get(str(chat_id), {})
+        except (FileNotFoundError, ValueError):
+            return {}
+
+
+def _save_chat(chat_id, data):
+    if REDIS_URL and REDIS_TOKEN:
+        _redis(["HSET", "leaderboard", str(chat_id), json.dumps(data)])
+        return
+    with _file_lock:
+        try:
+            with open(DATA_FILE, encoding="utf-8") as f:
+                everything = json.load(f)
+        except (FileNotFoundError, ValueError):
+            everything = {}
+        everything[str(chat_id)] = data
+        tmp = DATA_FILE + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(everything, f, ensure_ascii=False)
+        os.replace(tmp, DATA_FILE)
+
+
+def _record_game_sync(chat_id, players, scores):
+    data = _load_chat(chat_id)
+    for u, name in players.items():
+        e = data.setdefault(str(u), {"name": name, "points": 0, "games": 0})
+        e["name"] = name
+        e["points"] += scores.get(u, 0)
+        e["games"] += 1
+    _save_chat(chat_id, data)
+
+
+async def record_game(chat_id, players, scores):
+    try:
+        await asyncio.to_thread(_record_game_sync, chat_id, players, scores)
+    except Exception:
+        logging.exception("leaderboard save failed")
+
+
 HELP_TEXT = (
     "🎮 <b>Guess The Statement — How to Play</b>\n\n"
     "A fun group game where friends write anonymous statements about one player, "
@@ -56,6 +123,7 @@ HELP_TEXT = (
     "<b>Commands</b>\n"
     "/game — start a new game (in a group)\n"
     "/join — join the game\n"
+    "/leaderboard — total points of this group (all games)\n"
     "/cancel — stop the game (starter or admin)\n"
     "/help — show this message"
 )
@@ -85,6 +153,33 @@ async def send_blocks(bot, chat_id, blocks):
 # ---------------- GENERAL COMMANDS ----------------
 async def help_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text(HELP_TEXT, parse_mode=ParseMode.HTML)
+
+
+async def leaderboard_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    chat = update.effective_chat
+    if chat.type == "private":
+        await update.message.reply_text("Leaderboard sirf group me dekh sakte ho. Group me /leaderboard likho. 🏆")
+        return
+    try:
+        data = await asyncio.to_thread(_load_chat, chat.id)
+    except Exception:
+        logging.exception("leaderboard load failed")
+        await update.message.reply_text("⚠️ Leaderboard abhi load nahi ho paya, thodi der baad try karo.")
+        return
+    if not data:
+        await update.message.reply_text("Abhi is group me koi game complete nahi hua. /game se start karo! 🎮")
+        return
+    ranking = sorted(data.values(), key=lambda e: (-e["points"], -e["games"]))
+    medals = ["🥇", "🥈", "🥉"]
+    lines = []
+    for i, e in enumerate(ranking[:25]):
+        icon = medals[i] if i < 3 else f"{i + 1}."
+        lines.append(f"{icon} <b>{html.escape(e['name'])}</b> — {e['points']} pts ({e['games']} games)")
+    extra = f"\n\n...aur {len(ranking) - 25} players" if len(ranking) > 25 else ""
+    await update.message.reply_text(
+        "🏆 <b>Group Leaderboard (All Games)</b>\n\n" + "\n".join(lines) + extra,
+        parse_mode=ParseMode.HTML,
+    )
 
 
 # ---------------- GROUP COMMANDS ----------------
@@ -366,6 +461,7 @@ async def play_round(bot, chat_id, g, n, total, target):
 
 async def send_final(bot, chat_id, g):
     players = g["players"]
+    await record_game(chat_id, players, g["scores"])
     ranking = sorted(g["scores"].items(), key=lambda x: -x[1])
     medals = ["🥇", "🥈", "🥉"]
     lines = []
@@ -391,6 +487,7 @@ async def send_final(bot, chat_id, g):
 async def ask_question(bot, chat_id, g):
     i = g["idx"]
     avail = [u for u in g["options"] if u not in g["used"]]
+    random.shuffle(avail)  # buttons ka order random, taaki statement order se answer leak na ho
     rows = [
         [InlineKeyboardButton(g["players"][u], callback_data=f"gs:{chat_id}:{g['round']}:{i}:{u}")]
         for u in avail
@@ -460,6 +557,7 @@ async def post_init(app):
         BotCommand("help", "How to play"),
         BotCommand("game", "Start a new game (in group)"),
         BotCommand("join", "Join the running game"),
+        BotCommand("leaderboard", "Group leaderboard (all games)"),
         BotCommand("cancel", "Cancel the game"),
     ])
 
@@ -478,6 +576,7 @@ def main():
     app.add_handler(CommandHandler("game", game_cmd))
     app.add_handler(CommandHandler("join", join_cmd))
     app.add_handler(CommandHandler("cancel", cancel_cmd))
+    app.add_handler(CommandHandler("leaderboard", leaderboard_cmd))
     app.add_handler(CallbackQueryHandler(guess_cb, pattern=r"^gs:"))
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND & filters.ChatType.PRIVATE, dm_text))
     app.run_polling()
