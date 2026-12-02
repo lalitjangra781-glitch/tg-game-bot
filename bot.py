@@ -113,7 +113,7 @@ HELP_TEXT = (
     "4️⃣ All other players tap the button, open my DM and send <b>one statement</b> "
     "about the target (you get 90 seconds)\n"
     "5️⃣ Back in the group, I post all statements (numbered, anonymous). "
-    "The target guesses who wrote each one by tapping a name. "
+    "The target guesses who wrote each one by tapping a name.\n "
     "6️⃣ Every correct guess gives the target <b>+2 points</b>. "
     "Results are revealed only after the round ends\n"
     "7️⃣ After 30 seconds the next round starts. "
