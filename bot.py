@@ -36,7 +36,6 @@ REACTION_WINDOW = 10            # 😂🔥 vote karne ka time
 POINTS_PER_RIGHT = 2
 POINTS_PERFECT_BONUS = 2        # saare guess sahi to bonus
 POINTS_FOOLED = 1               # target ne galat guess kiya to writer ko
-HINT_COST = 1
 
 # Group settings (/settings se badalti hain)
 DEFAULT_CFG = {"join": 120, "stime": 120, "minp": 3, "lang": "hi", "filter": 1, "stype": "mix"}
@@ -376,8 +375,6 @@ T = {
         "stmts_header": "📜 <b>Round {n} — Statements:</b>",
         "guess_prompt": "{target}, ab guess karo ki kaun si statement kisne boli! 👇\n(Result round khatam hone ke baad milega 🤐)",
         "question": "❓ Statement <b>#{i}</b> kisne boli?",
-        "btn_hint": "💡 Hint (-1 pt)",
-        "hint_alert": "💡 Hint: likhne wale ka naam '{letter}' se shuru hota hai",
         "locked": "🔒 Statement #{i}: jawab lock ho gaya. Result round ke baad milega!",
         "locked_alert": "Jawab lock ho gaya 🔒",
         "only_target": "Sirf target guess kar sakta hai! 🎯",
@@ -389,7 +386,6 @@ T = {
         "no_guess": "koi guess nahi",
         "res_summary": "⭐ {target} ne <b>{right}/{total}</b> sahi kiye → <b>+{pts} points</b>",
         "bonus_line": "🎁 Perfect round bonus: +{b}",
-        "hint_line": "💡 Hints ka kharcha: -{h}",
         "fooled_line": "🦊 Target ko chakma diya: {names} (+{p} each)",
         "react_prompt": "😂🔥 Kaunsi statement sabse mazedaar thi? Vote karo! ({secs} sec)",
         "react_own": "Apni statement pe vote nahi kar sakte 😄",
@@ -433,8 +429,6 @@ T = {
         "stmts_header": "📜 <b>Round {n} — Statements:</b>",
         "guess_prompt": "{target}, now guess who wrote each statement! 👇\n(The result is revealed after the round 🤐)",
         "question": "❓ Who wrote statement <b>#{i}</b>?",
-        "btn_hint": "💡 Hint (-1 pt)",
-        "hint_alert": "💡 Hint: the writer's name starts with '{letter}'",
         "locked": "🔒 Statement #{i}: answer locked. The result comes after the round!",
         "locked_alert": "Answer locked 🔒",
         "only_target": "Only the target can guess! 🎯",
@@ -446,7 +440,6 @@ T = {
         "no_guess": "no guess",
         "res_summary": "⭐ {target} got <b>{right}/{total}</b> right → <b>+{pts} points</b>",
         "bonus_line": "🎁 Perfect round bonus: +{b}",
-        "hint_line": "💡 Hint cost: -{h}",
         "fooled_line": "🦊 Fooled the target: {names} (+{p} each)",
         "react_prompt": "😂🔥 Which statement was the best? Vote! ({secs} sec)",
         "react_own": "You can't vote on your own statement 😄",
