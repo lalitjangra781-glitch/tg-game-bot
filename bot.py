@@ -32,7 +32,7 @@ ADMIN_ID = int(os.environ.get("ADMIN_ID", "1474104920"))  # sirf ye user /admin 
 
 GUESS_TIME_PER_STATEMENT = 45   # har statement ke guess ke liye seconds
 NEXT_ROUND_DELAY = 30           # round ke beech ka gap (reaction window isi me shamil hai)
-REACTION_WINDOW = 20            # 😂🔥 vote karne ka time
+REACTION_WINDOW = 10            # 😂🔥 vote karne ka time
 POINTS_PER_RIGHT = 2
 POINTS_PERFECT_BONUS = 2        # saare guess sahi to bonus
 POINTS_FOOLED = 1               # target ne galat guess kiya to writer ko
@@ -365,8 +365,8 @@ T = {
         "started": "🚀 <b>Game shuru!</b>\n\nPlayers ({total}):\n{plist}\n\nTotal <b>{total} rounds</b> honge — har player ek baar target banega.",
         "round_ann": "🎯 <b>Round {n}/{total}</b> — target select ho gaya! (naam sirf DM me dikhega 🤫)\n📝 Type: <b>{stype}</b>\n\n{tags}\n\nNeeche button dabake mere DM me aao aur target ke liye statement do.\n⏱ Tumhare paas {secs} second hain.",
         "btn_dm": "✍️ DM me statement do",
-        "dm_prompt": "🎯 Round {n} ka target hai: <b>{target}</b>\n\n📝 Type: <b>{stype}</b> — {desc}\n\nUske baare me ek statement likh ke bhejo (1 message, {secs} sec ke andar).\nExample: '{example}'",
-        "dm_not_giver": "Abhi tumhe statement dene ki zarurat nahi (tum target ho ya time khatam ho gaya).",
+        "dm_prompt": "🎯 Round {n} ka target hai: <b>{target}</b>\n\n📝 Target ke baare me koi punchline, roast kuch bhi likho (gaali not allowed).\n\n1 message bhejo, {secs} sec ke andar.\nExample: '{example}'",
+        "dm_not_giver": "🎯 Tum is round ke target ho! Time khatam ho gaya.",
         "dm_already": "Tum statement de chuke ho. Group me wapas jao ✅",
         "stmt_got": "✅ Statement mil gaya! Ab group me wapas jao.",
         "stmt_bad": "🚫 Is statement me galat shabd hain. Kuch aur likho (clean rakho).",
@@ -422,8 +422,8 @@ T = {
         "started": "🚀 <b>Game on!</b>\n\nPlayers ({total}):\n{plist}\n\n<b>{total} rounds</b> in total — every player becomes the target once.",
         "round_ann": "🎯 <b>Round {n}/{total}</b> — the target is chosen! (the name is shown only in DM 🤫)\n📝 Type: <b>{stype}</b>\n\n{tags}\n\nTap the button below, open my DM and send a statement about the target.\n⏱ You have {secs} seconds.",
         "btn_dm": "✍️ Send statement in DM",
-        "dm_prompt": "🎯 Round {n} target: <b>{target}</b>\n\n📝 Type: <b>{stype}</b> — {desc}\n\nSend one statement about them (1 message, within {secs} sec).\nExample: '{example}'",
-        "dm_not_giver": "You don't need to submit a statement right now (you are the target, or the time is up).",
+        "dm_prompt": "🎯 Round {n} target: <b>{target}</b>\n\n📝 Write a punchline or roast about the target (no abusive language allowed).\n\nSend 1 message within {secs} sec.\nExample: '{example}'",
+        "dm_not_giver": "🎯 You are the target for this round! Time is up.",
         "dm_already": "You've already submitted. Head back to the group ✅",
         "stmt_got": "✅ Got it! Now head back to the group.",
         "stmt_bad": "🚫 That statement has inappropriate words. Please write something else (keep it clean).",
