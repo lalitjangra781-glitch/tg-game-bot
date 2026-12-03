@@ -53,9 +53,6 @@ logging.basicConfig(level=logging.INFO)
 games = {}   # chat_id -> game dict
 dm_map = {}  # user_id -> chat_id (kis game ke liye statement de raha hai)
 number_games = {}  # chat_id -> number game dict
-math_games = {}  # chat_id -> math battle game dict
-word_games = {}  # chat_id -> word chain game dict
-emoji_games = {}  # chat_id -> emoji quiz game dict
 
 # =====================================================================
 #                        LEADERBOARD / DATA STORAGE
@@ -1645,15 +1642,15 @@ async def guessnumbergame_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE
     if chat.type == "private":
         await update.message.reply_text("This game is played in a group. Add me to a group and type /guessnumbergame")
         return
-    
+
     if chat.id in number_games:
         await update.message.reply_text("🎮 A number guessing game is already running!")
         return
-    
+
     if chat.id in games:
         await update.message.reply_text("⚠️ Statement game is running. Finish that first!")
         return
-    
+
     await touch_group(chat)
     await start_number_game(context.application, chat.id, chat.title, update.effective_user.id, min_players=3, max_players=20)
 
@@ -1663,15 +1660,15 @@ async def p2guessnumbergame_cmd(update: Update, context: ContextTypes.DEFAULT_TY
     if chat.type == "private":
         await update.message.reply_text("This game is played in a group. Add me to a group and type /2pguessnumbergame")
         return
-    
+
     if chat.id in number_games:
         await update.message.reply_text("🎮 A number guessing game is already running!")
         return
-    
+
     if chat.id in games:
         await update.message.reply_text("⚠️ Statement game is running. Finish that first!")
         return
-    
+
     await touch_group(chat)
     await start_number_game(context.application, chat.id, chat.title, update.effective_user.id, min_players=2, max_players=2)
 
@@ -1689,7 +1686,7 @@ async def start_number_game(app, chat_id, title, starter_id, min_players, max_pl
         "start_now": asyncio.Event() if max_players == 2 else None,
     }
     number_games[chat_id] = ng
-    
+
     mode = "2-Player" if max_players == 2 else "Multi-Player"
     wait_time = "as soon as 2 players join" if max_players == 2 else "90 seconds"
     await say(
@@ -1704,35 +1701,35 @@ async def start_number_game(app, chat_id, title, starter_id, min_players, max_pl
         f"• Each player gets 3 chances (3 rounds)\n"
         f"• Correct guess = +1 point!"
     )
-    
+
     ng["task"] = asyncio.create_task(run_number_game(app, chat_id))
 
 
 async def joinnumber_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     chat = update.effective_chat
     user = update.effective_user
-    
+
     if on_cooldown(user.id, "joinnumber", 2):
         return
-    
+
     ng = number_games.get(chat.id)
     if not ng or ng["phase"] != "join":
         await update.message.reply_text("No number game is open for joining right now.")
         return
-    
+
     if user.id in ng["players"]:
         await update.message.reply_text("You've already joined 👍")
         return
-    
+
     if len(ng["players"]) >= ng["max_players"]:
         await update.message.reply_text(f"❌ Game is full! Maximum {ng['max_players']} players allowed.")
         return
-    
+
     ng["players"][user.id] = name_of(user)
     await update.message.reply_text(
         f"✅ {name_of(user)} joined! Total players: {len(ng['players'])}/{ng['max_players']}"
     )
-    
+
     # 2P mode: jaise hi 2 players join karein, turant start karo
     if ng["is_2p"] and len(ng["players"]) == 2:
         ng["start_now"].set()
@@ -1743,19 +1740,19 @@ async def cancelnumber_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     ng = number_games.get(chat.id)
     if not ng:
         return
-    
+
     uid = update.effective_user.id
     if uid != ng["starter"] and not await is_group_admin(context.bot, chat.id, uid):
         await update.message.reply_text("Only the game starter or an admin can cancel.")
         return
-    
+
     ng["task"].cancel()
 
 
 async def run_number_game(app, chat_id):
     bot = app.bot
     ng = number_games[chat_id]
-    
+
     try:
         # Join phase - 2P mode me instant start, baaki me 90 seconds
         if ng["is_2p"]:
@@ -1763,15 +1760,15 @@ async def run_number_game(app, chat_id):
             await ng["start_now"].wait()
         else:
             await asyncio.sleep(90)
-        
+
         players = ng["players"]
         if len(players) < ng["min_players"]:
             await say(bot, chat_id, f"❌ Only {len(players)} player(s) joined. Minimum {ng['min_players']} required. Game cancelled.")
             return
-        
+
         ng["scores"] = {u: 0 for u in players}
         ng["phase"] = "playing"
-        
+
         plist = "\n".join(f"• {html.escape(players[u])}" for u in players)
         await say(
             bot, chat_id,
@@ -1780,16 +1777,16 @@ async def run_number_game(app, chat_id):
             f"You need to guess 4 numbers. Each player gets 3 rounds. Let's begin! 🎯"
         )
         await asyncio.sleep(3)
-        
+
         # 4 numbers guess karne hain
         for num_round in range(1, 5):
             await play_number_round(bot, chat_id, ng, num_round)
             if num_round < 4:
                 await asyncio.sleep(5)
-        
+
         # Final result
         await send_number_final(bot, chat_id, ng)
-        
+
     except asyncio.CancelledError:
         await say(bot, chat_id, "🛑 Number game cancelled.")
     except Exception:
@@ -1807,7 +1804,7 @@ async def play_number_round(bot, chat_id, ng, num_round):
     ng["range_max"] = 100
     ng["guesses"] = {u: [] for u in players}  # har player ke guesses
     ng["winner"] = None
-    
+
     await say(
         bot, chat_id,
         f"🎯 <b>Number {num_round}/4</b>\n\n"
@@ -1816,37 +1813,37 @@ async def play_number_round(bot, chat_id, ng, num_round):
         f"Range: <b>{ng['range_min']} - {ng['range_max']}</b>"
     )
     await asyncio.sleep(2)
-    
+
     # 3 rounds (har player ko 3 chances)
     player_list = list(players.keys())
-    
+
     for round_num in range(1, 4):
         await say(bot, chat_id, f"🔄 <b>Round {round_num}/3</b>")
         await asyncio.sleep(1)
-        
+
         for uid in player_list:
             if ng["winner"]:
                 break
-            
+
             await say(
                 bot, chat_id,
                 f"🎲 {mention(uid, players[uid])}, send your guess!\n"
                 f"Range: <b>{ng['range_min']} - {ng['range_max']}</b>"
             )
-            
+
             # Wait for guess (30 seconds)
             ng["waiting_for"] = uid
             ng["guess_received"] = asyncio.Event()
-            
+
             try:
                 await asyncio.wait_for(ng["guess_received"].wait(), timeout=30)
             except asyncio.TimeoutError:
                 await say(bot, chat_id, f"⏰ Time out! {players[uid]} didn't guess.")
                 continue
-            
+
             guess = ng["last_guess"]
             ng["guesses"][uid].append(guess)
-            
+
             if guess == secret_number:
                 ng["winner"] = uid
                 ng["scores"][uid] += 1
@@ -1872,12 +1869,12 @@ async def play_number_round(bot, chat_id, ng, num_round):
                     f"📉 Lower! The number is <b>below {guess}</b>\n"
                     f"New range: <b>{ng['range_min']} - {ng['range_max']}</b>"
                 )
-            
+
             await asyncio.sleep(2)
-        
+
         if ng["winner"]:
             break
-    
+
     # Agar kisi ne guess nahi kiya
     if not ng["winner"]:
         await say(
@@ -1892,28 +1889,28 @@ async def number_guess_handler(update: Update, context: ContextTypes.DEFAULT_TYP
     chat = update.effective_chat
     user = update.effective_user
     ng = number_games.get(chat.id)
-    
+
     if not ng or ng["phase"] != "playing":
         return
-    
+
     if user.id != ng.get("waiting_for"):
         return
-    
+
     try:
         guess = int(update.message.text.strip())
         if guess < 1 or guess > 100:
             await update.message.reply_text("⚠️ Send a number between 1-100!")
             return
-        
+
         if guess < ng["range_min"] or guess > ng["range_max"]:
             await update.message.reply_text(
                 f"⚠️ Guess within the range: {ng['range_min']}-{ng['range_max']}"
             )
             return
-        
+
         ng["last_guess"] = guess
         ng["guess_received"].set()
-    
+
     except ValueError:
         pass  # Not a number, ignore
 
@@ -1923,18 +1920,18 @@ async def send_number_final(bot, chat_id, ng):
     ranking = sorted(ng["scores"].items(), key=lambda x: -x[1])
     top_score = ranking[0][1]
     winners = [u for u, s in ranking if s == top_score and s > 0]
-    
+
     lines = [
         f"{medal(i)} {mention(u, players[u])} — <b>{s}</b> points"
         for i, (u, s) in enumerate(ranking)
     ]
-    
+
     if top_score == 0:
         winner_text = "Nobody scored any points! 😅"
     else:
         winner_names = ", ".join(html.escape(players[u]) for u in winners)
         winner_text = f"👑 Winner: <b>{winner_names}</b> ({top_score} points)"
-    
+
     await say(
         bot, chat_id,
         f"🏆 <b>GAME OVER</b>\n\n"
@@ -1942,653 +1939,12 @@ async def send_number_final(bot, chat_id, ng):
         f"{winner_text}\n\n"
         f"Play again: /guessnumbergame or /2pguessnumbergame! 🎮"
     )
-    
+
     # Save to leaderboard
     game_scores = {u: ng["scores"][u] for u in players}
     pstats = {u: {} for u in players}  # Number game ke liye stats alag nahi track kar rahe
     await record_game(chat_id, players, game_scores, ng["title"], pstats, winners)
     await record_game(chat_id, players, game_scores, ng["title"], pstats, winners)
-
-
-# =====================================================================
-#                      MATH BATTLE GAME
-# =====================================================================
-async def mathbattle_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    chat = update.effective_chat
-    if chat.type == "private":
-        await update.message.reply_text("This game is played in a group. Add me to a group and type /mathbattle")
-        return
-    
-    if chat.id in math_games:
-        await update.message.reply_text("🧮 A math battle is already running!")
-        return
-    
-    if chat.id in games or chat.id in number_games or chat.id in word_games or chat.id in emoji_games:
-        await update.message.reply_text("⚠️ Another game is running. Finish that first!")
-        return
-    
-    await touch_group(chat)
-    await start_math_battle(context.application, chat.id, chat.title, update.effective_user.id)
-
-
-async def start_math_battle(app, chat_id, title, starter_id):
-    mg = {
-        "phase": "join",
-        "players": {},
-        "starter": starter_id,
-        "title": title,
-        "scores": {},
-    }
-    math_games[chat_id] = mg
-    
-    await say(
-        app.bot, chat_id,
-        f"🧮 <b>Math Battle</b> starting!\n\n"
-        f"Type /joinmath to join.\n"
-        f"⏱ Time: 60 seconds\n"
-        f"👥 Minimum 2 players\n\n"
-        f"🎯 <b>Rules:</b>\n"
-        f"• 10 random math questions\n"
-        f"• First correct answer = +1 point\n"
-        f"• Fast typing wins! ⚡"
-    )
-    
-    mg["task"] = asyncio.create_task(run_math_battle(app, chat_id))
-
-
-async def joinmath_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    chat = update.effective_chat
-    user = update.effective_user
-    
-    if on_cooldown(user.id, "joinmath", 2):
-        return
-    
-    mg = math_games.get(chat.id)
-    if not mg or mg["phase"] != "join":
-        await update.message.reply_text("No math battle is open for joining right now.")
-        return
-    
-    if user.id in mg["players"]:
-        await update.message.reply_text("You've already joined 👍")
-        return
-    
-    mg["players"][user.id] = name_of(user)
-    await update.message.reply_text(
-        f"✅ {name_of(user)} joined! Total players: {len(mg['players'])}"
-    )
-
-
-async def cancelmath_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    chat = update.effective_chat
-    mg = math_games.get(chat.id)
-    if not mg:
-        return
-    
-    uid = update.effective_user.id
-    if uid != mg["starter"] and not await is_group_admin(context.bot, chat.id, uid):
-        await update.message.reply_text("Only the game starter or an admin can cancel.")
-        return
-    
-    mg["task"].cancel()
-
-
-async def run_math_battle(app, chat_id):
-    bot = app.bot
-    mg = math_games[chat_id]
-    
-    try:
-        await asyncio.sleep(60)
-        
-        players = mg["players"]
-        if len(players) < 2:
-            await say(bot, chat_id, f"❌ Only {len(players)} player(s) joined. Minimum 2 required. Game cancelled.")
-            return
-        
-        mg["scores"] = {u: 0 for u in players}
-        mg["phase"] = "playing"
-        
-        plist = "\n".join(f"• {html.escape(players[u])}" for u in players)
-        await say(
-            bot, chat_id,
-            f"🚀 <b>Math Battle Start!</b>\n\n"
-            f"Players ({len(players)}):\n{plist}\n\n"
-            f"10 questions coming! First correct answer wins the point! 🎯"
-        )
-        await asyncio.sleep(3)
-        
-        # 10 questions
-        for q_num in range(1, 11):
-            await play_math_question(bot, chat_id, mg, q_num)
-            await asyncio.sleep(3)
-        
-        await send_math_final(bot, chat_id, mg)
-        
-    except asyncio.CancelledError:
-        await say(bot, chat_id, "🛑 Math battle cancelled.")
-    except Exception:
-        logging.exception("math battle error")
-        await say(bot, chat_id, "⚠️ Something went wrong, game stopped.")
-    finally:
-        math_games.pop(chat_id, None)
-
-
-async def play_math_question(bot, chat_id, mg, q_num):
-    # Random math question
-    ops = ["+", "-", "*"]
-    op = random.choice(ops)
-    
-    if op == "+":
-        a, b = random.randint(10, 99), random.randint(10, 99)
-        answer = a + b
-        question = f"{a} + {b}"
-    elif op == "-":
-        a, b = random.randint(10, 99), random.randint(10, 99)
-        if a < b:
-            a, b = b, a
-        answer = a - b
-        question = f"{a} - {b}"
-    else:  # multiplication
-        a, b = random.randint(2, 15), random.randint(2, 15)
-        answer = a * b
-        question = f"{a} × {b}"
-    
-    mg["current_answer"] = answer
-    mg["answered"] = False
-    
-    await say(bot, chat_id, f"🧮 <b>Question {q_num}/10</b>\n\n{question} = ?")
-    
-    # Wait 15 seconds for answer
-    start_time = time.monotonic()
-    await asyncio.sleep(15)
-    
-    if not mg.get("answered"):
-        await say(bot, chat_id, f"⏰ Time's up! Correct answer: <b>{answer}</b>")
-
-
-async def math_answer_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    """Handle math answers during the game"""
-    chat = update.effective_chat
-    user = update.effective_user
-    mg = math_games.get(chat.id)
-    
-    if not mg or mg["phase"] != "playing":
-        return
-    
-    if mg.get("answered"):
-        return
-    
-    try:
-        guess = int(update.message.text.strip())
-        
-        if guess == mg["current_answer"]:
-            mg["answered"] = True
-            mg["scores"][user.id] = mg["scores"].get(user.id, 0) + 1
-            await update.message.reply_text(
-                f"✅ <b>Correct!</b> {mention(user.id, mg['players'].get(user.id, name_of(user)))}\n+1 point! 🎉",
-                parse_mode=ParseMode.HTML
-            )
-    
-    except ValueError:
-        pass
-
-
-async def send_math_final(bot, chat_id, mg):
-    players = mg["players"]
-    ranking = sorted(mg["scores"].items(), key=lambda x: -x[1])
-    top_score = ranking[0][1] if ranking else 0
-    winners = [u for u, s in ranking if s == top_score and s > 0]
-    
-    lines = [
-        f"{medal(i)} {mention(u, players[u])} — <b>{s}</b> points"
-        for i, (u, s) in enumerate(ranking)
-    ]
-    
-    if top_score == 0:
-        winner_text = "Nobody scored any points! 😅"
-    else:
-        winner_names = ", ".join(html.escape(players[u]) for u in winners)
-        winner_text = f"👑 Winner: <b>{winner_names}</b> ({top_score} points)"
-    
-    await say(
-        bot, chat_id,
-        f"🏆 <b>MATH BATTLE OVER</b>\n\n"
-        f"{chr(10).join(lines)}\n\n"
-        f"{winner_text}\n\n"
-        f"Play again: /mathbattle 🎮"
-    )
-    
-    game_scores = {u: mg["scores"].get(u, 0) for u in players}
-    pstats = {u: {} for u in players}
-    await record_game(chat_id, players, game_scores, mg["title"], pstats, winners)
-
-
-# =====================================================================
-#                      WORD CHAIN GAME
-# =====================================================================
-async def wordchain_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    chat = update.effective_chat
-    if chat.type == "private":
-        await update.message.reply_text("This game is played in a group. Add me to a group and type /wordchain")
-        return
-    
-    if chat.id in word_games:
-        await update.message.reply_text("🔤 A word chain game is already running!")
-        return
-    
-    if chat.id in games or chat.id in number_games or chat.id in math_games or chat.id in emoji_games:
-        await update.message.reply_text("⚠️ Another game is running. Finish that first!")
-        return
-    
-    await touch_group(chat)
-    await start_word_chain(context.application, chat.id, chat.title, update.effective_user.id)
-
-
-async def start_word_chain(app, chat_id, title, starter_id):
-    wg = {
-        "phase": "join",
-        "players": {},
-        "starter": starter_id,
-        "title": title,
-        "scores": {},
-    }
-    word_games[chat_id] = wg
-    
-    await say(
-        app.bot, chat_id,
-        f"🔤 <b>Word Chain Game</b> starting!\n\n"
-        f"Type /joinword to join.\n"
-        f"⏱ Time: 60 seconds\n"
-        f"👥 Minimum 2 players\n\n"
-        f"🎯 <b>Rules:</b>\n"
-        f"• Start a word chain (English only)\n"
-        f"• Next word must start with last letter\n"
-        f"• 30 seconds per word\n"
-        f"• Wrong/repeated words don't eliminate!"
-    )
-    
-    wg["task"] = asyncio.create_task(run_word_chain(app, chat_id))
-
-
-async def joinword_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    chat = update.effective_chat
-    user = update.effective_user
-    
-    if on_cooldown(user.id, "joinword", 2):
-        return
-    
-    wg = word_games.get(chat.id)
-    if not wg or wg["phase"] != "join":
-        await update.message.reply_text("No word chain game is open for joining right now.")
-        return
-    
-    if user.id in wg["players"]:
-        await update.message.reply_text("You've already joined 👍")
-        return
-    
-    wg["players"][user.id] = name_of(user)
-    await update.message.reply_text(
-        f"✅ {name_of(user)} joined! Total players: {len(wg['players'])}"
-    )
-
-
-async def cancelword_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    chat = update.effective_chat
-    wg = word_games.get(chat.id)
-    if not wg:
-        return
-    
-    uid = update.effective_user.id
-    if uid != wg["starter"] and not await is_group_admin(context.bot, chat.id, uid):
-        await update.message.reply_text("Only the game starter or an admin can cancel.")
-        return
-    
-    wg["task"].cancel()
-
-
-async def run_word_chain(app, chat_id):
-    bot = app.bot
-    wg = word_games[chat_id]
-    
-    try:
-        await asyncio.sleep(60)
-        
-        players = wg["players"]
-        if len(players) < 2:
-            await say(bot, chat_id, f"❌ Only {len(players)} player(s) joined. Minimum 2 required. Game cancelled.")
-            return
-        
-        wg["scores"] = {u: 0 for u in players}
-        wg["phase"] = "playing"
-        wg["used_words"] = set()
-        wg["current_letter"] = None
-        wg["player_list"] = list(players.keys())
-        wg["current_idx"] = 0
-        wg["round"] = 0
-        
-        plist = "\n".join(f"• {html.escape(players[u])}" for u in players)
-        await say(
-            bot, chat_id,
-            f"🚀 <b>Word Chain Start!</b>\n\n"
-            f"Players ({len(players)}):\n{plist}\n\n"
-            f"Let's begin the chain! 🔤"
-        )
-        await asyncio.sleep(2)
-        
-        # 20 rounds
-        for rnd in range(20):
-            wg["round"] = rnd + 1
-            await play_word_turn(bot, chat_id, wg)
-            await asyncio.sleep(2)
-        
-        await send_word_final(bot, chat_id, wg)
-        
-    except asyncio.CancelledError:
-        await say(bot, chat_id, "🛑 Word chain game cancelled.")
-    except Exception:
-        logging.exception("word chain error")
-        await say(bot, chat_id, "⚠️ Something went wrong, game stopped.")
-    finally:
-        word_games.pop(chat_id, None)
-
-
-async def play_word_turn(bot, chat_id, wg):
-    uid = wg["player_list"][wg["current_idx"]]
-    player_name = wg["players"][uid]
-    
-    if wg["current_letter"]:
-        prompt = f"🔤 {mention(uid, player_name)}, your turn!\nWord must start with: <b>{wg['current_letter'].upper()}</b>\n⏱ 30 seconds"
-    else:
-        prompt = f"🔤 {mention(uid, player_name)}, start the chain!\nType any English word.\n⏱ 30 seconds"
-    
-    wg["waiting_for"] = uid
-    wg["word_received"] = asyncio.Event()
-    
-    await say(bot, chat_id, prompt)
-    
-    try:
-        await asyncio.wait_for(wg["word_received"].wait(), timeout=30)
-    except asyncio.TimeoutError:
-        await say(bot, chat_id, f"⏰ Time's up! {player_name} didn't respond.")
-    
-    wg["current_idx"] = (wg["current_idx"] + 1) % len(wg["player_list"])
-
-
-async def word_answer_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    """Handle word chain answers"""
-    chat = update.effective_chat
-    user = update.effective_user
-    wg = word_games.get(chat.id)
-    
-    if not wg or wg["phase"] != "playing":
-        return
-    
-    if user.id != wg.get("waiting_for"):
-        return
-    
-    word = update.message.text.strip().lower()
-    
-    # Basic validation
-    if not word.isalpha() or len(word) < 2:
-        return
-    
-    # Check if word already used
-    if word in wg["used_words"]:
-        await update.message.reply_text(f"❌ This word was already used: <b>{word}</b>", parse_mode=ParseMode.HTML)
-        return
-    
-    # Check starting letter
-    if wg["current_letter"] and not word.startswith(wg["current_letter"]):
-        await update.message.reply_text(
-            f"❌ Wrong! Word must start with <b>{wg['current_letter'].upper()}</b>",
-            parse_mode=ParseMode.HTML
-        )
-        return
-    
-    # Valid word
-    wg["used_words"].add(word)
-    wg["current_letter"] = word[-1].lower()
-    wg["scores"][user.id] = wg["scores"].get(user.id, 0) + 1
-    
-    await update.message.reply_text(f"✅ <b>{word.upper()}</b> accepted! +1 point", parse_mode=ParseMode.HTML)
-    wg["word_received"].set()
-
-
-async def send_word_final(bot, chat_id, wg):
-    players = wg["players"]
-    ranking = sorted(wg["scores"].items(), key=lambda x: -x[1])
-    top_score = ranking[0][1] if ranking else 0
-    winners = [u for u, s in ranking if s == top_score and s > 0]
-    
-    lines = [
-        f"{medal(i)} {mention(u, players[u])} — <b>{s}</b> points"
-        for i, (u, s) in enumerate(ranking)
-    ]
-    
-    if top_score == 0:
-        winner_text = "Nobody scored any points! 😅"
-    else:
-        winner_names = ", ".join(html.escape(players[u]) for u in winners)
-        winner_text = f"👑 Winner: <b>{winner_names}</b> ({top_score} points)"
-    
-    await say(
-        bot, chat_id,
-        f"🏆 <b>WORD CHAIN OVER</b>\n\n"
-        f"{chr(10).join(lines)}\n\n"
-        f"{winner_text}\n\n"
-        f"Play again: /wordchain 🎮"
-    )
-    
-    game_scores = {u: wg["scores"].get(u, 0) for u in players}
-    pstats = {u: {} for u in players}
-    await record_game(chat_id, players, game_scores, wg["title"], pstats, winners)
-
-
-# =====================================================================
-#                      EMOJI QUIZ GAME
-# =====================================================================
-EMOJI_QUESTIONS = [
-    ("🏠🔑", ["home key", "house key", "ghar ki chabi"]),
-    ("☕🍪", ["tea biscuit", "coffee cookie", "chai biscuit"]),
-    ("🌧️☔", ["rain umbrella", "barish chaata"]),
-    ("🚗⛽", ["car petrol", "car gas", "gaadi petrol"]),
-    ("📱🔋", ["phone battery", "mobile battery"]),
-    ("🍕🧀", ["pizza cheese", "cheesy pizza"]),
-    ("⚽🥅", ["football goal", "soccer goal"]),
-    ("🎂🕯️", ["birthday cake", "cake candle"]),
-    ("✈️🌍", ["plane world", "flight travel", "world tour"]),
-    ("💻⌨️", ["computer keyboard", "laptop keyboard"]),
-    ("🌙⭐", ["moon star", "night sky", "chand sitara"]),
-    ("🎵🎧", ["music headphones", "song headphone"]),
-    ("📚✏️", ["book pencil", "study", "homework"]),
-    ("🍔🍟", ["burger fries", "fast food"]),
-    ("🏖️🌊", ["beach wave", "beach ocean", "samundar kinara"]),
-]
-
-
-async def emojiquiz_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    chat = update.effective_chat
-    if chat.type == "private":
-        await update.message.reply_text("This game is played in a group. Add me to a group and type /emojiquiz")
-        return
-    
-    if chat.id in emoji_games:
-        await update.message.reply_text("😎 An emoji quiz is already running!")
-        return
-    
-    if chat.id in games or chat.id in number_games or chat.id in math_games or chat.id in word_games:
-        await update.message.reply_text("⚠️ Another game is running. Finish that first!")
-        return
-    
-    await touch_group(chat)
-    await start_emoji_quiz(context.application, chat.id, chat.title, update.effective_user.id)
-
-
-async def start_emoji_quiz(app, chat_id, title, starter_id):
-    eg = {
-        "phase": "join",
-        "players": {},
-        "starter": starter_id,
-        "title": title,
-        "scores": {},
-    }
-    emoji_games[chat_id] = eg
-    
-    await say(
-        app.bot, chat_id,
-        f"😎 <b>Emoji Quiz</b> starting!\n\n"
-        f"Type /joinemoji to join.\n"
-        f"⏱ Time: 60 seconds\n"
-        f"👥 Minimum 2 players\n\n"
-        f"🎯 <b>Rules:</b>\n"
-        f"• Guess what the emojis mean\n"
-        f"• First correct answer = +1 point\n"
-        f"• 10 emoji puzzles!"
-    )
-    
-    eg["task"] = asyncio.create_task(run_emoji_quiz(app, chat_id))
-
-
-async def joinemoji_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    chat = update.effective_chat
-    user = update.effective_user
-    
-    if on_cooldown(user.id, "joinemoji", 2):
-        return
-    
-    eg = emoji_games.get(chat.id)
-    if not eg or eg["phase"] != "join":
-        await update.message.reply_text("No emoji quiz is open for joining right now.")
-        return
-    
-    if user.id in eg["players"]:
-        await update.message.reply_text("You've already joined 👍")
-        return
-    
-    eg["players"][user.id] = name_of(user)
-    await update.message.reply_text(
-        f"✅ {name_of(user)} joined! Total players: {len(eg['players'])}"
-    )
-
-
-async def cancelemoji_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    chat = update.effective_chat
-    eg = emoji_games.get(chat.id)
-    if not eg:
-        return
-    
-    uid = update.effective_user.id
-    if uid != eg["starter"] and not await is_group_admin(context.bot, chat.id, uid):
-        await update.message.reply_text("Only the game starter or an admin can cancel.")
-        return
-    
-    eg["task"].cancel()
-
-
-async def run_emoji_quiz(app, chat_id):
-    bot = app.bot
-    eg = emoji_games[chat_id]
-    
-    try:
-        await asyncio.sleep(60)
-        
-        players = eg["players"]
-        if len(players) < 2:
-            await say(bot, chat_id, f"❌ Only {len(players)} player(s) joined. Minimum 2 required. Game cancelled.")
-            return
-        
-        eg["scores"] = {u: 0 for u in players}
-        eg["phase"] = "playing"
-        
-        plist = "\n".join(f"• {html.escape(players[u])}" for u in players)
-        await say(
-            bot, chat_id,
-            f"🚀 <b>Emoji Quiz Start!</b>\n\n"
-            f"Players ({len(players)}):\n{plist}\n\n"
-            f"10 emoji puzzles coming! Guess fast! 😎"
-        )
-        await asyncio.sleep(3)
-        
-        # Pick 10 random questions
-        questions = random.sample(EMOJI_QUESTIONS, min(10, len(EMOJI_QUESTIONS)))
-        
-        for q_num, (emojis, answers) in enumerate(questions, 1):
-            await play_emoji_question(bot, chat_id, eg, q_num, emojis, answers)
-            await asyncio.sleep(3)
-        
-        await send_emoji_final(bot, chat_id, eg)
-        
-    except asyncio.CancelledError:
-        await say(bot, chat_id, "🛑 Emoji quiz cancelled.")
-    except Exception:
-        logging.exception("emoji quiz error")
-        await say(bot, chat_id, "⚠️ Something went wrong, game stopped.")
-    finally:
-        emoji_games.pop(chat_id, None)
-
-
-async def play_emoji_question(bot, chat_id, eg, q_num, emojis, answers):
-    eg["current_answers"] = [a.lower() for a in answers]
-    eg["answered"] = False
-    
-    await say(bot, chat_id, f"😎 <b>Question {q_num}/10</b>\n\n{emojis}\n\nWhat does this mean?")
-    
-    await asyncio.sleep(15)
-    
-    if not eg.get("answered"):
-        await say(bot, chat_id, f"⏰ Time's up! Possible answers: <b>{', '.join(answers)}</b>")
-
-
-async def emoji_answer_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    """Handle emoji quiz answers"""
-    chat = update.effective_chat
-    user = update.effective_user
-    eg = emoji_games.get(chat.id)
-    
-    if not eg or eg["phase"] != "playing":
-        return
-    
-    if eg.get("answered"):
-        return
-    
-    answer = update.message.text.strip().lower()
-    
-    if answer in eg["current_answers"]:
-        eg["answered"] = True
-        eg["scores"][user.id] = eg["scores"].get(user.id, 0) + 1
-        await update.message.reply_text(
-            f"✅ <b>Correct!</b> {mention(user.id, eg['players'].get(user.id, name_of(user)))}\n+1 point! 🎉",
-            parse_mode=ParseMode.HTML
-        )
-
-
-async def send_emoji_final(bot, chat_id, eg):
-    players = eg["players"]
-    ranking = sorted(eg["scores"].items(), key=lambda x: -x[1])
-    top_score = ranking[0][1] if ranking else 0
-    winners = [u for u, s in ranking if s == top_score and s > 0]
-    
-    lines = [
-        f"{medal(i)} {mention(u, players[u])} — <b>{s}</b> points"
-        for i, (u, s) in enumerate(ranking)
-    ]
-    
-    if top_score == 0:
-        winner_text = "Nobody scored any points! 😅"
-    else:
-        winner_names = ", ".join(html.escape(players[u]) for u in winners)
-        winner_text = f"👑 Winner: <b>{winner_names}</b> ({top_score} points)"
-    
-    await say(
-        bot, chat_id,
-        f"🏆 <b>EMOJI QUIZ OVER</b>\n\n"
-        f"{chr(10).join(lines)}\n\n"
-        f"{winner_text}\n\n"
-        f"Play again: /emojiquiz 🎮"
-    )
-    
-    game_scores = {u: eg["scores"].get(u, 0) for u in players}
-    pstats = {u: {} for u in players}
-    await record_game(chat_id, players, game_scores, eg["title"], pstats, winners)
 
 
 # =====================================================================
@@ -2620,12 +1976,6 @@ async def post_init(app):
         BotCommand("guessnumbergame", "Start number guessing game (3-20 players)"),
         BotCommand("2pguessnumbergame", "Start 2-player number game"),
         BotCommand("joinnumber", "Join number guessing game"),
-        BotCommand("mathbattle", "Start math battle (2+ players)"),
-        BotCommand("joinmath", "Join math battle"),
-        BotCommand("wordchain", "Start word chain game (2+ players)"),
-        BotCommand("joinword", "Join word chain"),
-        BotCommand("emojiquiz", "Start emoji quiz (2+ players)"),
-        BotCommand("joinemoji", "Join emoji quiz"),
         BotCommand("leaderboard", "Group leaderboard"),
         BotCommand("mystats", "Your stats and badges"),
         BotCommand("topplayers", "Highest scorers across all groups"),
@@ -2638,9 +1988,6 @@ async def post_init(app):
         BotCommand("rate", "Rate yourself or reply to rate someone"),
         BotCommand("cancel", "Cancel the game"),
         BotCommand("cancelnumber", "Cancel number game"),
-        BotCommand("cancelmath", "Cancel math battle"),
-        BotCommand("cancelword", "Cancel word chain"),
-        BotCommand("cancelemoji", "Cancel emoji quiz"),
     ])
 
 
@@ -2661,9 +2008,6 @@ def main():
         ("admin", admin_cmd), ("broadcast", broadcast_cmd),
         ("guessnumbergame", guessnumbergame_cmd), ("2pguessnumbergame", p2guessnumbergame_cmd),
         ("joinnumber", joinnumber_cmd), ("cancelnumber", cancelnumber_cmd),
-        ("mathbattle", mathbattle_cmd), ("joinmath", joinmath_cmd), ("cancelmath", cancelmath_cmd),
-        ("wordchain", wordchain_cmd), ("joinword", joinword_cmd), ("cancelword", cancelword_cmd),
-        ("emojiquiz", emojiquiz_cmd), ("joinemoji", joinemoji_cmd), ("cancelemoji", cancelemoji_cmd),
     ]:
         app.add_handler(CommandHandler(name, fn))
     app.add_handler(CallbackQueryHandler(guess_cb, pattern=r"^gs:"))
@@ -2674,14 +2018,11 @@ def main():
     app.add_handler(CallbackQueryHandler(again_cb, pattern=r"^again$"))
     app.add_handler(ChatMemberHandler(my_chat_member_cb, ChatMemberHandler.MY_CHAT_MEMBER))
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND & filters.ChatType.PRIVATE, dm_text))
-    
+
     # Combined handler for all games in groups
     async def combined_game_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await number_guess_handler(update, context)
-        await math_answer_handler(update, context)
-        await word_answer_handler(update, context)
-        await emoji_answer_handler(update, context)
-    
+
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND & filters.ChatType.GROUPS, combined_game_handler))
     app.run_polling(allowed_updates=Update.ALL_TYPES)
 
