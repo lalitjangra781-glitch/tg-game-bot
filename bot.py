@@ -1904,12 +1904,12 @@ async def number_guess_handler(update: Update, context: ContextTypes.DEFAULT_TYP
     try:
         guess = int(update.message.text.strip())
         if guess < 1 or guess > 100:
-            await update.message.reply_text("⚠️ Send a number between 1-100!")
+            await update.message.reply_text("⚠️ 1-100 ke beech ka number bhejo!")
             return
         
         if guess < ng["range_min"] or guess > ng["range_max"]:
             await update.message.reply_text(
-                f"⚠️ Guess within the range: {ng['range_min']}-{ng['range_max']}"
+                f"⚠️ Range ke andar guess karo: {ng['range_min']}-{ng['range_max']}"
             )
             return
         
@@ -1932,7 +1932,7 @@ async def send_number_final(bot, chat_id, ng):
     ]
     
     if top_score == 0:
-        winner_text = "Nobody scored any points! 😅"
+        winner_text = "Kisi ne point nahi banaya! 😅"
     else:
         winner_names = ", ".join(html.escape(players[u]) for u in winners)
         winner_text = f"👑 Winner: <b>{winner_names}</b> ({top_score} points)"
@@ -1942,13 +1942,12 @@ async def send_number_final(bot, chat_id, ng):
         f"🏆 <b>GAME OVER</b>\n\n"
         f"{chr(10).join(lines)}\n\n"
         f"{winner_text}\n\n"
-        f"Play again: /guessnumbergame or /2pguessnumbergame! 🎮"
+        f"Dobara khelne ke liye /guessnumbergame ya /2pguessnumbergame type karo! 🎮"
     )
     
     # Save to leaderboard
     game_scores = {u: ng["scores"][u] for u in players}
     pstats = {u: {} for u in players}  # Number game ke liye stats alag nahi track kar rahe
-    await record_game(chat_id, players, game_scores, ng["title"], pstats, winners)
     await record_game(chat_id, players, game_scores, ng["title"], pstats, winners)
 
 
