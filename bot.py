@@ -1000,7 +1000,6 @@ async def mystats_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
         f"🔍 Perfect rounds: <b>{st['perfect']}</b>\n"
         f"🦊 Times you fooled the target: <b>{st['fooled']}</b>\n"
         f"😂 Statement of the Round awards: <b>{st['funny']}</b>\n"
-        f"💡 Hints used: <b>{st['hints']}</b>\n"
         f"🏘 Groups played in: <b>{st['groups']}</b>\n\n"
         f"🏅 Badges: {badge_txt}",
         parse_mode=ParseMode.HTML,
@@ -1396,7 +1395,7 @@ async def play_round(bot, chat_id, g, n, total, target):
     secs = cfg["stime"]
     g.update(
         phase="statements", round=n, target=target, givers=givers, statements={}, stype=stype,
-        all_in=asyncio.Event(), done=asyncio.Event(), hinted=set(), hints_used=0, react=None,
+        all_in=asyncio.Event(), done=asyncio.Event(), react=None,
     )
     for u in players:
         dm_map.pop(u, None)
@@ -1473,15 +1472,12 @@ async def play_round(bot, chat_id, g, n, total, target):
 
     asked = len(g["guesses"])
     bonus = POINTS_PERFECT_BONUS if right == len(items) and len(items) >= 2 else 0
-    hints = g["hints_used"] * HINT_COST
-    pts = max(0, right * POINTS_PER_RIGHT + bonus - hints)
+    pts = max(0, right * POINTS_PER_RIGHT + bonus)
     g["scores"][target] += pts
     bump(g, target, "right", right)
     bump(g, target, "asked", asked)
     if bonus:
         bump(g, target, "perfect")
-    if g["hints_used"]:
-        bump(g, target, "hints", g["hints_used"])
     for a in fooled:
         g["scores"][a] += POINTS_FOOLED
         bump(g, a, "fooled")
@@ -1489,8 +1485,6 @@ async def play_round(bot, chat_id, g, n, total, target):
     summary = [tr(L, "res_summary", target=html.escape(players[target]), right=right, total=len(items), pts=pts)]
     if bonus:
         summary.append(tr(L, "bonus_line", b=bonus))
-    if hints:
-        summary.append(tr(L, "hint_line", h=hints))
     if fooled:
         names = ", ".join(html.escape(players[a]) for a in fooled)
         summary.append(tr(L, "fooled_line", names=names, p=POINTS_FOOLED))
@@ -1509,7 +1503,6 @@ async def ask_question(bot, chat_id, g):
         [InlineKeyboardButton(g["players"][u], callback_data=f"gs:{chat_id}:{g['round']}:{i}:{u}")]
         for u in avail
     ]
-    rows.append([InlineKeyboardButton(tr(L, "btn_hint"), callback_data=f"gh:{chat_id}:{g['round']}:{i}")])
     await say(bot, chat_id, tr(L, "question", i=i + 1), reply_markup=InlineKeyboardMarkup(rows))
 
 
@@ -1543,30 +1536,6 @@ async def guess_cb(update: Update, context: ContextTypes.DEFAULT_TYPE):
         g["done"].set()
     else:
         await ask_question(context.bot, chat_id, g)
-
-
-async def hint_cb(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    q = update.callback_query
-    try:
-        _, chat_id, rnd, i = q.data.split(":")
-        chat_id, rnd, i = int(chat_id), int(rnd), int(i)
-    except ValueError:
-        return
-    g = games.get(chat_id)
-    L = g["lang"] if g else "hi"
-    if not g or g.get("phase") != "guess" or g.get("round") != rnd or i != g["idx"]:
-        await q.answer(tr(L, "round_over"), show_alert=True)
-        return
-    if q.from_user.id != g["target"]:
-        await q.answer(tr(L, "only_target"), show_alert=True)
-        return
-    author = g["items"][i][0]
-    nm = g["players"][author]
-    letter = next((c for c in nm if c.isalnum()), nm[:1]).upper()
-    if i not in g["hinted"]:  # ek statement ka hint ek hi baar charge hota hai
-        g["hinted"].add(i)
-        g["hints_used"] += 1
-    await q.answer(tr(L, "hint_alert", letter=letter), show_alert=True)
 
 
 # ---------------- reactions (😂 / 🔥) ----------------
@@ -1722,7 +1691,6 @@ def main():
     ]:
         app.add_handler(CommandHandler(name, fn))
     app.add_handler(CallbackQueryHandler(guess_cb, pattern=r"^gs:"))
-    app.add_handler(CallbackQueryHandler(hint_cb, pattern=r"^gh:"))
     app.add_handler(CallbackQueryHandler(react_cb, pattern=r"^rx:"))
     app.add_handler(CallbackQueryHandler(lb_cb, pattern=r"^lb:"))
     app.add_handler(CallbackQueryHandler(set_cb, pattern=r"^set:"))
