@@ -1758,17 +1758,12 @@ async def run_number_game(app, chat_id):
     ng = number_games[chat_id]
     
     try:
-        # Join phase - 2P mode me instant start, baaki me 90 seconds
-        if ng["is_2p"]:
-            ng["start_now"] = asyncio.Event()
-            # Wait until 2 players join
-            await ng["start_now"].wait()
-        else:
-            await asyncio.sleep(90)
+        # Join phase - 90 seconds
+        await asyncio.sleep(90)
         
         players = ng["players"]
         if len(players) < ng["min_players"]:
-            await say(bot, chat_id, f"❌ Only {len(players)} player(s) joined. Minimum {ng['min_players']} required. Game cancelled.")
+            await say(bot, chat_id, f"❌ Sirf {len(players)} player join hue. Minimum {ng['min_players']} chahiye. Game cancel.")
             return
         
         ng["scores"] = {u: 0 for u in players}
@@ -1779,7 +1774,7 @@ async def run_number_game(app, chat_id):
             bot, chat_id,
             f"🚀 <b>Game Start!</b>\n\n"
             f"Players ({len(players)}):\n{plist}\n\n"
-            f"You need to guess 4 numbers. Each player gets 3 rounds. Let's begin! 🎯"
+            f"4 numbers guess karne hain. Har player ko 3 rounds milenge. Chalo shuru karte hain! 🎯"
         )
         await asyncio.sleep(3)
         
@@ -1793,10 +1788,10 @@ async def run_number_game(app, chat_id):
         await send_number_final(bot, chat_id, ng)
         
     except asyncio.CancelledError:
-        await say(bot, chat_id, "🛑 Number game cancelled.")
+        await say(bot, chat_id, "🛑 Number game cancel ho gaya.")
     except Exception:
         logging.exception("number game error")
-        await say(bot, chat_id, "⚠️ Something went wrong, game stopped.")
+        await say(bot, chat_id, "⚠️ Kuch error aaya, game band.")
     finally:
         number_games.pop(chat_id, None)
 
@@ -1813,8 +1808,8 @@ async def play_number_round(bot, chat_id, ng, num_round):
     await say(
         bot, chat_id,
         f"🎯 <b>Number {num_round}/4</b>\n\n"
-        f"I'm thinking of a number between 1-100! 🤔\n"
-        f"3 rounds to guess it. Each player gets one turn per round.\n\n"
+        f"Maine 1-100 ke beech ek number socha hai! 🤔\n"
+        f"3 rounds me guess karo. Har player ka ek-ek turn aayega.\n\n"
         f"Range: <b>{ng['range_min']} - {ng['range_max']}</b>"
     )
     await asyncio.sleep(2)
@@ -1832,7 +1827,7 @@ async def play_number_round(bot, chat_id, ng, num_round):
             
             await say(
                 bot, chat_id,
-                f"🎲 {mention(uid, players[uid])}, send your guess!\n"
+                f"🎲 {mention(uid, players[uid])}, apna guess bhejo!\n"
                 f"Range: <b>{ng['range_min']} - {ng['range_max']}</b>"
             )
             
@@ -1843,7 +1838,7 @@ async def play_number_round(bot, chat_id, ng, num_round):
             try:
                 await asyncio.wait_for(ng["guess_received"].wait(), timeout=30)
             except asyncio.TimeoutError:
-                await say(bot, chat_id, f"⏰ Time out! {players[uid]} didn't guess.")
+                await say(bot, chat_id, f"⏰ Time out! {players[uid]} ne guess nahi kiya.")
                 continue
             
             guess = ng["last_guess"]
@@ -1855,8 +1850,8 @@ async def play_number_round(bot, chat_id, ng, num_round):
                 await say(
                     bot, chat_id,
                     f"🎉 <b>CORRECT!</b> 🎉\n\n"
-                    f"{mention(uid, players[uid])} guessed it right!\n"
-                    f"The number was: <b>{secret_number}</b>\n"
+                    f"{mention(uid, players[uid])} ne sahi guess kiya!\n"
+                    f"Number tha: <b>{secret_number}</b>\n"
                     f"+1 point! 🏆"
                 )
                 break
@@ -1864,14 +1859,14 @@ async def play_number_round(bot, chat_id, ng, num_round):
                 ng["range_min"] = guess + 1
                 await say(
                     bot, chat_id,
-                    f"📈 Higher! The number is <b>above {guess}</b>\n"
+                    f"📈 Higher! Number hai <b>{guess}</b> se <b>upar</b>\n"
                     f"New range: <b>{ng['range_min']} - {ng['range_max']}</b>"
                 )
             else:
                 ng["range_max"] = guess - 1
                 await say(
                     bot, chat_id,
-                    f"📉 Lower! The number is <b>below {guess}</b>\n"
+                    f"📉 Lower! Number hai <b>{guess}</b> se <b>neeche</b>\n"
                     f"New range: <b>{ng['range_min']} - {ng['range_max']}</b>"
                 )
             
@@ -1884,8 +1879,8 @@ async def play_number_round(bot, chat_id, ng, num_round):
     if not ng["winner"]:
         await say(
             bot, chat_id,
-            f"💔 Nobody guessed it right!\n"
-            f"The correct number was: <b>{secret_number}</b>"
+            f"💔 Kisi ne sahi guess nahi kiya!\n"
+            f"Sahi number tha: <b>{secret_number}</b>"
         )
 
 
