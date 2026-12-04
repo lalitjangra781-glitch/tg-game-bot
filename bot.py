@@ -839,6 +839,13 @@ async def help_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text(HELP_TEXT, parse_mode=ParseMode.HTML)
 
 
+async def show_help_cb(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    """Callback handler for 'How To Play' button"""
+    q = update.callback_query
+    await q.answer()
+    await q.message.reply_text(HELP_TEXT, parse_mode=ParseMode.HTML)
+
+
 async def start_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if update.effective_chat.type != "private":
         return
@@ -857,12 +864,17 @@ async def start_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
             f"Add me to your group, send /game and let the fun begin!\n"
             f"Want the rules? Send /help 📖"
         )
-        kb = InlineKeyboardMarkup(
-            [[InlineKeyboardButton(
-                "➕ Add me to your group & start the fun!",
+        kb = InlineKeyboardMarkup([
+            [InlineKeyboardButton(
+                "➕ Add Me Your Grp",
                 url=f"https://t.me/{context.bot.username}?startgroup=true",
-            )]]
-        )
+            )],
+            [
+                InlineKeyboardButton("Updates", url="https://t.me/OfficialCodingExpert"),
+                InlineKeyboardButton("Group", url="https://t.me/+b-OqgOZDmyUzODY1")
+            ],
+            [InlineKeyboardButton("How To Play", callback_data="show_help")]
+        ])
         await update.message.reply_text(text, parse_mode=ParseMode.HTML, reply_markup=kb)
         return
 
@@ -2016,6 +2028,7 @@ def main():
     app.add_handler(CallbackQueryHandler(set_cb, pattern=r"^set:"))
     app.add_handler(CallbackQueryHandler(td_cb, pattern=r"^td:"))
     app.add_handler(CallbackQueryHandler(again_cb, pattern=r"^again$"))
+    app.add_handler(CallbackQueryHandler(show_help_cb, pattern=r"^show_help$"))
     app.add_handler(ChatMemberHandler(my_chat_member_cb, ChatMemberHandler.MY_CHAT_MEMBER))
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND & filters.ChatType.PRIVATE, dm_text))
 
