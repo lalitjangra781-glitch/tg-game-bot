@@ -53,6 +53,7 @@ logging.basicConfig(level=logging.INFO)
 games = {}   # chat_id -> game dict
 dm_map = {}  # user_id -> chat_id (kis game ke liye statement de raha hai)
 number_games = {}  # chat_id -> number game dict
+two_player_games = {}  # chat_id -> 2-player game dict
 
 # =====================================================================
 #                        LEADERBOARD / DATA STORAGE
@@ -357,28 +358,28 @@ T = {
     "hi": {
         "lobby": "🎮 <b>Guess The Statement</b> shuru!\n\nJoin karne ke liye /join dabao. Time: {join} second.\nMinimum {minp} players chahiye.\n\nHar player ek baar target banega, to sabki baari aayegi! 🔥",
         "no_open": "Abhi koi game join ke liye open nahi hai. /game se start karo.",
-        "already_joined": "Tum pehle se join ho 👍",
-        "joined": "✅ {name} join ho gaya! Total players: {n}",
+        "already_joined": "dimag khrab hai? baar baar join kyu kar raha/rahi already join hai tu🖕",
+        "joined": "✅ {name} join ho gaya/gayi! Total players: {n}",
         "running": "Is group me game pehle se chal raha hai!",
-        "warn30": "⏳ Sirf 30 second bache hain! Jaldi /join karo.",
+        "warn30": "⏳ kaha mar gaye or log be 30 second bache hain! Jaldi /join karo.",
         "not_enough": "❌ Sirf {n} player join hue. Minimum {minp} chahiye. Game cancel.",
         "started": "🚀 <b>Game shuru!</b>\n\nPlayers ({total}):\n{plist}\n\nTotal <b>{total} rounds</b> honge — har player ek baar target banega.",
         "round_ann": "🎯 <b>Round {n}/{total}</b> — target select ho gaya! (naam sirf DM me dikhega 🤫)\n📝 Type: <b>{stype}</b>\n\n{tags}\n\nNeeche button dabake mere DM me aao aur target ke liye statement do.\n⏱ Tumhare paas {secs} second hain.",
         "btn_dm": "✍️ DM me statement do",
         "dm_prompt": "🎯 Round {n} ka target hai: <b>{target}</b>\n\n📝 Target ke baare me koi punchline, roast kuch bhi likho (gaali not allowed).\n\n1 message bhejo, {secs} sec ke andar.\nExample: '{example}'",
-        "dm_not_giver": "🎯 Tum is round ke target ho! Time khatam ho gaya.",
-        "dm_already": "Tum statement de chuke ho. Group me wapas jao ✅",
+        "dm_not_giver": "🎯 tu hi target hai gadhe/gadhi 🤭",
+        "dm_already": "Abe ullu ke pathe/pathi tum statement de chuke. Group me wapas jaa ab 😡🤬",
         "stmt_got": "✅ Statement mil gaya! Ab group me wapas jao.",
-        "stmt_bad": "🚫 Is statement me galat shabd hain. Kuch aur likho (clean rakho).",
+        "stmt_bad": "🚫 abe gareeb galat shabad likhta besharam yahi sankskaar hai tere. Kuch aur likh (clean rakho).",
         "dm_back": "👍 Ab group me wapas jao, guess shuru ho raha hai!",
-        "dm_remind": "⏰ Sirf 30 second bache hain! Jaldi statement bhejo.",
+        "dm_remind": "⏰ so gaya/gayi kya?? 30 second bache hain! Jaldi statement bhej velle insaan 🥶.",
         "skip": "❌ Round {n}: kaafi statements nahi aaye. Ye round skip.",
         "stmts_header": "📜 <b>Round {n} — Statements:</b>",
         "guess_prompt": "{target}, ab guess karo ki kaun si statement kisne boli! 👇\n(Result round khatam hone ke baad milega 🤐)",
         "question": "❓ Statement <b>#{i}</b> kisne boli?",
         "locked": "🔒 Statement #{i}: jawab lock ho gaya. Result round ke baad milega!",
         "locked_alert": "Jawab lock ho gaya 🔒",
-        "only_target": "Sirf target guess kar sakta hai! 🎯",
+        "only_target": "abe badi jaldi hai guess karne ki , teri baari me karna tab dekhu kitna guess karta kahi bhi ungli karta teri baari nahi hai abhi guess ki soja🎯",
         "round_over": "Ye round khatam ho chuka hai.",
         "opt_gone": "Ye option ab available nahi hai.",
         "timeup": "⌛ Time khatam!",
@@ -482,6 +483,92 @@ STYPE_INFO = {
         "secret": ("Secret 🤫", "a funny habit or secret about them (don't hurt anyone)", "This person stays awake till 3 AM every night"),
     },
 }
+
+# AI Statement Templates for 2-Player Game
+AI_STATEMENT_TEMPLATES = {
+    "hi": [
+        "{name} hamesha {adj} rehta hai",
+        "{name} ko {thing} pasand hai",
+        "{name} kabhi kabhi {action} karta hai",
+        "{name} ka favorite {item} hai",
+        "{name} {time} {activity} karta hai",
+        "{name} bohot {quality} hai",
+        "{name} ne ek baar {event} kiya tha",
+        "{name} ka sapna hai ki {dream}",
+        "{name} sabse zyada {preference} pasand karta hai",
+        "{name} {hobby} me expert hai",
+    ],
+    "en": [
+        "{name} is always {adj}",
+        "{name} loves {thing}",
+        "{name} sometimes {action}",
+        "{name}'s favorite is {item}",
+        "{name} {activity} at {time}",
+        "{name} is very {quality}",
+        "{name} once {event}",
+        "{name}'s dream is to {dream}",
+        "{name} likes {preference} the most",
+        "{name} is expert in {hobby}",
+    ],
+}
+
+AI_FILLERS = {
+    "hi": {
+        "adj": ["khush", "busy", "chill", "active", "serious", "funny"],
+        "thing": ["pizza", "music", "movies", "games", "coding", "chatting"],
+        "action": ["late sota", "jaldi uthta", "gaane sunता", "memes dekhta"],
+        "item": ["blue color", "black color", "red color", "coffee", "tea", "cold drink"],
+        "time": ["subah", "raat ko", "dopahar me", "shaam ko"],
+        "activity": ["exercise", "padhai", "gaming", "phone chalana"],
+        "quality": ["smart", "creative", "helpful", "friendly", "cool"],
+        "event": ["kuch funny", "kuch crazy", "kuch unexpected"],
+        "dream": ["travel kare", "successful bane", "famous ho"],
+        "preference": ["sweet food", "spicy food", "fast food"],
+        "hobby": ["gaming", "music", "sports", "cooking", "reading"],
+    },
+    "en": {
+        "adj": ["happy", "busy", "chill", "active", "serious", "funny"],
+        "thing": ["pizza", "music", "movies", "games", "coding", "chatting"],
+        "action": ["sleeps late", "wakes early", "listens to music", "watches memes"],
+        "item": ["blue color", "black color", "red color", "coffee", "tea", "cold drinks"],
+        "time": ["morning", "night", "afternoon", "evening"],
+        "activity": ["exercises", "studies", "plays games", "uses phone"],
+        "quality": ["smart", "creative", "helpful", "friendly", "cool"],
+        "event": ["something funny", "something crazy", "something unexpected"],
+        "dream": ["travel", "be successful", "become famous"],
+        "preference": ["sweet food", "spicy food", "fast food"],
+        "hobby": ["gaming", "music", "sports", "cooking", "reading"],
+    },
+}
+
+def generate_ai_statements(original_text, target_name, lang="hi", count=5):
+    """Generate AI statements similar to the original statement"""
+    statements = []
+    templates = AI_STATEMENT_TEMPLATES.get(lang, AI_STATEMENT_TEMPLATES["hi"])
+    fillers = AI_FILLERS.get(lang, AI_FILLERS["hi"])
+    
+    # Generate diverse statements
+    used_templates = random.sample(templates, min(count, len(templates)))
+    
+    for template in used_templates:
+        # Fill template with random values
+        filled = template.format(
+            name=target_name,
+            adj=random.choice(fillers.get("adj", ["nice"])),
+            thing=random.choice(fillers.get("thing", ["something"])),
+            action=random.choice(fillers.get("action", ["something"])),
+            item=random.choice(fillers.get("item", ["something"])),
+            time=random.choice(fillers.get("time", ["sometimes"])),
+            activity=random.choice(fillers.get("activity", ["something"])),
+            quality=random.choice(fillers.get("quality", ["good"])),
+            event=random.choice(fillers.get("event", ["something"])),
+            dream=random.choice(fillers.get("dream", ["succeed"])),
+            preference=random.choice(fillers.get("preference", ["food"])),
+            hobby=random.choice(fillers.get("hobby", ["hobbies"])),
+        )
+        statements.append(filled)
+    
+    return statements
 
 HELP_TEXT = (
     "🎮 <b>Guess The Statement — How to Play</b>\n\n"
@@ -852,7 +939,7 @@ async def start_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user = update.effective_user
     payload = context.args[0] if context.args else ""
 
-    # Normal /start -> welcome message
+    # Normal /start -> start the bot
     if not payload.startswith("g"):
         name = html.escape(user.first_name or "friend")
         uname = f" (@{html.escape(user.username)})" if user.username else ""
@@ -866,14 +953,14 @@ async def start_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
         )
         kb = InlineKeyboardMarkup([
             [InlineKeyboardButton(
-                "➕ Add Me Your Grp",
+                "➕ Add Me To Your Group",
                 url=f"https://t.me/{context.bot.username}?startgroup=true",
             )],
             [
-                InlineKeyboardButton("Updates", url="https://t.me/OfficialCodingExpert"),
-                InlineKeyboardButton("Group", url="https://t.me/+b-OqgOZDmyUzODY1")
+                InlineKeyboardButton("📢 Updates", url="https://t.me/OfficialCodingExpert"),
+                InlineKeyboardButton("💬 Group", url="https://t.me/+b-OqgOZDmyUzODY1")
             ],
-            [InlineKeyboardButton("How To Play", callback_data="show_help")]
+            [InlineKeyboardButton("🤔 How To Play", callback_data="show_help")]
         ])
         await update.message.reply_text(text, parse_mode=ParseMode.HTML, reply_markup=kb)
         return
@@ -904,6 +991,54 @@ async def dm_text(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user = update.effective_user
     chat_id = dm_map.get(user.id)
     g = games.get(chat_id) if chat_id else None
+    tpg = two_player_games.get(chat_id) if chat_id else None
+    
+    # Check for 2-player game first
+    if tpg and user.id == tpg.get("writer_id"):
+        if tpg["phase"] == "collect_statement" and not tpg.get("statement"):
+            # Collect statement
+            text = update.message.text.strip()[:300]
+            tpg["statement"] = text
+            
+            # Generate AI statements
+            target_name = tpg["players"][tpg["target_id"]]
+            ai_statements = generate_ai_statements(text, target_name, tpg["lang"], count=5)
+            tpg["ai_pool"] = ai_statements
+            
+            # Show AI statements for selection
+            msg = "✅ Statement received!\n\n📝 Ab neeche 5 AI statements hai. <b>2 select karo</b> (jo real jaisi lage):\n\n"
+            for i, stmt in enumerate(ai_statements, 1):
+                msg += f"{i}. {html.escape(stmt)}\n"
+            msg += "\n👇 2 numbers type karo (example: 1 3 or 2 5):"
+            
+            await update.message.reply_text(msg, parse_mode=ParseMode.HTML)
+            return
+        
+        elif tpg["phase"] == "select_ai" and len(tpg.get("selected_ai", [])) == 0:
+            # Parse selection
+            text = update.message.text.strip()
+            numbers = re.findall(r'\d+', text)
+            
+            if len(numbers) < 2:
+                await update.message.reply_text("❌ 2 numbers do! Example: 1 3")
+                return
+            
+            try:
+                idx1 = int(numbers[0]) - 1
+                idx2 = int(numbers[1]) - 1
+                
+                if idx1 < 0 or idx1 >= 5 or idx2 < 0 or idx2 >= 5 or idx1 == idx2:
+                    await update.message.reply_text("❌ Valid numbers do (1-5, alag alag)!")
+                    return
+                
+                tpg["selected_ai"] = [tpg["ai_pool"][idx1], tpg["ai_pool"][idx2]]
+                await update.message.reply_text("✅ AI statements selected! Ab group me dekho 👀")
+                return
+            except (ValueError, IndexError):
+                await update.message.reply_text("❌ Valid numbers do!")
+                return
+    
+    # Regular game logic
     if not g:
         await update.message.reply_text(
             "No game is waiting for your statement right now. Send /help to see how to play. 🎮"
@@ -1336,6 +1471,296 @@ async def cancel_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await update.message.reply_text(tr(g["lang"], "cancel_denied"))
         return
     g["task"].cancel()
+
+
+# =====================================================================
+#                          2-PLAYER GAME MODE
+# =====================================================================
+async def twoplayer_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    chat = update.effective_chat
+    if chat.type == "private":
+        await update.message.reply_text("This game is played in a group. Add me to a group and type /2PlayerGame")
+        return
+    
+    if chat.id in two_player_games:
+        await update.message.reply_text("🎮 A 2-player game is already running!")
+        return
+    
+    if chat.id in games:
+        await update.message.reply_text("⚠️ Statement game is running. Finish that first!")
+        return
+    
+    await touch_group(chat)
+    
+    tpg = {
+        "phase": "join",
+        "players": {},
+        "starter": update.effective_user.id,
+        "bot_username": context.bot.username,
+        "title": chat.title,
+        "lang": "hi",
+    }
+    two_player_games[chat.id] = tpg
+    
+    help_text = (
+        "🎮 <b>2-Player Guess The Statement</b>\n\n"
+        "📝 <b>How to Play:</b>\n"
+        "1️⃣ 2 players /Join2Player karo\n"
+        "2️⃣ Ek player target banega\n"
+        "3️⃣ Dusra player mere DM me statement bhejega\n"
+        "4️⃣ Bot us statement se milte-julte 5 AI statements generate karega\n"
+        "5️⃣ Statement sender un 5 me se 2 select karega\n"
+        "6️⃣ Group me 3 statements show hongi: 1 real + 2 AI\n"
+        "7️⃣ Target ko guess karna hai ki real statement kaunsi hai\n"
+        "8️⃣ Fir roles reverse honge!\n\n"
+        "✨ Points leaderboard me add honge!\n\n"
+        "👥 Waiting for 2 players... /Join2Player"
+    )
+    
+    await update.message.reply_text(help_text, parse_mode=ParseMode.HTML)
+    tpg["task"] = asyncio.create_task(run_2player_game(context.application, chat.id))
+
+
+async def join2player_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    chat = update.effective_chat
+    user = update.effective_user
+    
+    if on_cooldown(user.id, "join2p", 2):
+        return
+    
+    tpg = two_player_games.get(chat.id)
+    if not tpg or tpg["phase"] != "join":
+        await update.message.reply_text("No 2-player game is open for joining right now.")
+        return
+    
+    if user.id in tpg["players"]:
+        await update.message.reply_text("You've already joined 👍")
+        return
+    
+    if len(tpg["players"]) >= 2:
+        await update.message.reply_text("❌ Game is full! Only 2 players allowed.")
+        return
+    
+    tpg["players"][user.id] = name_of(user)
+    await update.message.reply_text(f"✅ {name_of(user)} joined! Players: {len(tpg['players'])}/2")
+    
+    # Jaise hi 2 players join karein, game start
+    if len(tpg["players"]) == 2:
+        tpg["start_event"] = asyncio.Event()
+        tpg["start_event"].set()
+
+
+async def cancel2player_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    chat = update.effective_chat
+    tpg = two_player_games.get(chat.id)
+    if not tpg:
+        return
+    
+    uid = update.effective_user.id
+    if uid != tpg["starter"] and not await is_group_admin(context.bot, chat.id, uid):
+        await update.message.reply_text("Only the game starter or an admin can cancel.")
+        return
+    
+    tpg["task"].cancel()
+
+
+async def run_2player_game(app, chat_id):
+    bot = app.bot
+    tpg = two_player_games[chat_id]
+    
+    try:
+        # Wait for 2 players (60 seconds max)
+        for _ in range(60):
+            if len(tpg["players"]) == 2:
+                break
+            await asyncio.sleep(1)
+        
+        if len(tpg["players"]) != 2:
+            await say(bot, chat_id, "❌ 2 players nahi mile. Game cancelled.")
+            return
+        
+        await say(bot, chat_id, "🚀 <b>2-Player Game Starting!</b>\n\nGet ready... 🎯")
+        await asyncio.sleep(2)
+        
+        player_ids = list(tpg["players"].keys())
+        tpg["scores"] = {player_ids[0]: 0, player_ids[1]: 0}
+        tpg["pstats"] = {player_ids[0]: {}, player_ids[1]: {}}
+        
+        # 2 rounds: har player ek baar target
+        for round_num in range(1, 3):
+            target_id = player_ids[round_num - 1]
+            writer_id = player_ids[1 if round_num == 1 else 0]
+            
+            target_name = tpg["players"][target_id]
+            writer_name = tpg["players"][writer_id]
+            
+            await say(
+                bot, chat_id,
+                f"🎯 <b>Round {round_num}/2</b>\n\n"
+                f"Target: <b>{target_name}</b>\n"
+                f"Statement Writer: <b>{writer_name}</b>\n\n"
+                f"{writer_name}, neeche button dabao aur mere DM me statement do! ⏱ 60 sec"
+            )
+            
+            # Button for DM
+            kb = InlineKeyboardMarkup([[
+                InlineKeyboardButton("✍️ DM me statement do", url=f"https://t.me/{tpg['bot_username']}?start=g{chat_id}")
+            ]])
+            await bot.send_message(chat_id, "👇 Tap here to send statement:", reply_markup=kb)
+            
+            # Setup DM collection
+            tpg["phase"] = "collect_statement"
+            tpg["current_round"] = round_num
+            tpg["target_id"] = target_id
+            tpg["writer_id"] = writer_id
+            tpg["statement"] = None
+            tpg["ai_pool"] = None
+            tpg["selected_ai"] = []
+            dm_map[writer_id] = chat_id
+            
+            # Wait for statement (60 seconds)
+            for _ in range(60):
+                if tpg.get("statement"):
+                    break
+                await asyncio.sleep(1)
+            
+            if not tpg.get("statement"):
+                await say(bot, chat_id, f"❌ Round {round_num}: {writer_name} ne statement nahi di. Skip!")
+                continue
+            
+            # Now wait for AI selection (30 seconds)
+            tpg["phase"] = "select_ai"
+            for _ in range(30):
+                if len(tpg.get("selected_ai", [])) == 2:
+                    break
+                await asyncio.sleep(1)
+            
+            if len(tpg.get("selected_ai", [])) != 2:
+                await say(bot, chat_id, f"❌ Round {round_num}: AI statements select nahi kiye. Skip!")
+                continue
+            
+            # Show 3 statements in group (1 real + 2 AI, shuffled)
+            final_statements = [
+                {"text": tpg["statement"], "is_real": True},
+                {"text": tpg["selected_ai"][0], "is_real": False},
+                {"text": tpg["selected_ai"][1], "is_real": False},
+            ]
+            random.shuffle(final_statements)
+            
+            tpg["phase"] = "guessing"
+            tpg["final_statements"] = final_statements
+            tpg["guess"] = None
+            
+            await say(bot, chat_id, f"📜 <b>Round {round_num} — Statements:</b>")
+            await asyncio.sleep(1)
+            
+            # Show statements with buttons
+            for i, stmt in enumerate(final_statements, 1):
+                kb = InlineKeyboardMarkup([[
+                    InlineKeyboardButton(f"Select #{i}", callback_data=f"2pg:{chat_id}:{round_num}:{i-1}")
+                ]])
+                await bot.send_message(chat_id, f"<b>#{i}</b> {html.escape(stmt['text'])}", parse_mode=ParseMode.HTML, reply_markup=kb)
+                await asyncio.sleep(0.5)
+            
+            await say(bot, chat_id, f"🎯 {target_name}, guess karo ki real statement kaunsi hai! ⏱ 30 sec")
+            
+            # Wait for guess (30 seconds)
+            for _ in range(30):
+                if tpg.get("guess") is not None:
+                    break
+                await asyncio.sleep(1)
+            
+            # Show result
+            if tpg.get("guess") is not None and final_statements[tpg["guess"]]["is_real"]:
+                tpg["scores"][target_id] += 2
+                result_text = f"✅ <b>{target_name}</b> ne sahi guess kiya! +2 points"
+                tpg["pstats"][target_id]["right"] = tpg["pstats"][target_id].get("right", 0) + 1
+            else:
+                tpg["scores"][writer_id] += 1
+                result_text = f"❌ <b>{target_name}</b> ne galat guess kiya! <b>{writer_name}</b> ko +1 point (fooled!)"
+                tpg["pstats"][writer_id]["fooled"] = tpg["pstats"][writer_id].get("fooled", 0) + 1
+            
+            real_idx = next(i for i, s in enumerate(final_statements) if s["is_real"])
+            await say(
+                bot, chat_id,
+                f"🏁 <b>Round {round_num} Result</b>\n\n"
+                f"Real statement: <b>#{real_idx + 1}</b> — {html.escape(final_statements[real_idx]['text'])}\n\n"
+                f"{result_text}"
+            )
+            
+            if round_num < 2:
+                await asyncio.sleep(5)
+                await say(bot, chat_id, "⏳ Next round shuru ho raha hai...")
+                await asyncio.sleep(3)
+        
+        # Final scores
+        sorted_players = sorted(tpg["scores"].items(), key=lambda x: -x[1])
+        lines = []
+        for i, (uid, pts) in enumerate(sorted_players, 1):
+            icon = "🥇" if i == 1 else "🥈"
+            lines.append(f"{icon} {html.escape(tpg['players'][uid])} — <b>{pts}</b> points")
+        
+        winner_id = sorted_players[0][0]
+        winner_name = tpg["players"][winner_id]
+        winner_pts = sorted_players[0][1]
+        
+        await say(
+            bot, chat_id,
+            f"🏆 <b>GAME OVER — 2-Player Final</b>\n\n"
+            f"{chr(10).join(lines)}\n\n"
+            f"👑 Winner: <b>{html.escape(winner_name)}</b> ({winner_pts} points)\n\n"
+            f"Play again: /2PlayerGame 🎮"
+        )
+        
+        # Save to leaderboard
+        await record_game(chat_id, tpg["players"], tpg["scores"], tpg["title"], tpg["pstats"], [winner_id])
+        
+    except asyncio.CancelledError:
+        await say(bot, chat_id, "🛑 2-Player game cancelled.")
+    except Exception:
+        logging.exception("2player game error")
+        await say(bot, chat_id, "⚠️ 2-Player game me error aaya.")
+    finally:
+        two_player_games.pop(chat_id, None)
+        for uid in list(dm_map.keys()):
+            if dm_map.get(uid) == chat_id:
+                dm_map.pop(uid, None)
+
+
+# Callback for 2-player guessing
+async def twoplayer_guess_cb(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    q = update.callback_query
+    data = q.data  # Format: 2pg:chat_id:round:choice_idx
+    parts = data.split(":")
+    
+    if len(parts) != 4:
+        await q.answer("Invalid data")
+        return
+    
+    chat_id = int(parts[1])
+    round_num = int(parts[2])
+    choice_idx = int(parts[3])
+    
+    tpg = two_player_games.get(chat_id)
+    if not tpg or tpg["phase"] != "guessing":
+        await q.answer("Round khatam ho chuka hai.")
+        return
+    
+    if q.from_user.id != tpg["target_id"]:
+        await q.answer("Sirf target guess kar sakta hai! 🎯", show_alert=True)
+        return
+    
+    if tpg.get("guess") is not None:
+        await q.answer("Guess already locked 🔒")
+        return
+    
+    tpg["guess"] = choice_idx
+    await q.answer("✅ Guess locked! Result aane wala hai...")
+    
+    try:
+        await q.edit_message_reply_markup(reply_markup=None)
+    except Exception:
+        pass
 
 
 # =====================================================================
@@ -1987,6 +2412,8 @@ async def post_init(app):
         BotCommand("help", "How to play"),
         BotCommand("game", "Start a new game (in group)"),
         BotCommand("join", "Join the running game"),
+        BotCommand("2playergame", "Start 2-player mode"),
+        BotCommand("join2player", "Join 2-player game"),
         # REMOVED: BotCommand("guessnumbergame", "Start number guessing game (3-20 players)"),
         # REMOVED: BotCommand("2pguessnumbergame", "Start 2-player number game"),
         # REMOVED: BotCommand("joinnumber", "Join number guessing game"),
@@ -2001,6 +2428,7 @@ async def post_init(app):
         BotCommand("wyr", "Would you rather poll"),
         BotCommand("rate", "Rate yourself or reply to rate someone"),
         BotCommand("cancel", "Cancel the game"),
+        BotCommand("cancel2player", "Cancel 2-player game"),
         # REMOVED: BotCommand("cancelnumber", "Cancel number game"),
     ])
 
@@ -2020,6 +2448,7 @@ def main():
         ("topplayers", topplayers_cmd), ("topgroup", topgroup_cmd), ("settings", settings_cmd),
         ("truth", truth_cmd), ("dare", dare_cmd), ("td", td_cmd), ("wyr", wyr_cmd), ("rate", rate_cmd),
         ("admin", admin_cmd), ("broadcast", broadcast_cmd),
+        ("2playergame", twoplayer_cmd), ("join2player", join2player_cmd), ("cancel2player", cancel2player_cmd),
         # REMOVED: ("guessnumbergame", guessnumbergame_cmd), ("2pguessnumbergame", p2guessnumbergame_cmd),
         # REMOVED: ("joinnumber", joinnumber_cmd), ("cancelnumber", cancelnumber_cmd),
     ]:
@@ -2031,6 +2460,7 @@ def main():
     app.add_handler(CallbackQueryHandler(td_cb, pattern=r"^td:"))
     app.add_handler(CallbackQueryHandler(again_cb, pattern=r"^again$"))
     app.add_handler(CallbackQueryHandler(show_help_cb, pattern=r"^show_help$"))
+    app.add_handler(CallbackQueryHandler(twoplayer_guess_cb, pattern=r"^2pg:"))
     app.add_handler(ChatMemberHandler(my_chat_member_cb, ChatMemberHandler.MY_CHAT_MEMBER))
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND & filters.ChatType.PRIVATE, dm_text))
 
