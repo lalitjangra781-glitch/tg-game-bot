@@ -1705,7 +1705,7 @@ async def start_number_game(app, chat_id, title, starter_id, min_players, max_pl
     await say(
         app.bot, chat_id,
         f"🎮 <b>Number Guessing Game ({mode})</b> starting!\n\n"
-        f"Type /joinnumber to join.\n"
+        f"Game is starting...\n"
         f"⏱ Time: {wait_time}\n"
         f"👥 Players: {min_players}-{max_players}\n\n"
         f"🎯 <b>Rules:</b>\n"
@@ -1718,48 +1718,49 @@ async def start_number_game(app, chat_id, title, starter_id, min_players, max_pl
     ng["task"] = asyncio.create_task(run_number_game(app, chat_id))
 
 
-async def joinnumber_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    chat = update.effective_chat
-    user = update.effective_user
-
-    if on_cooldown(user.id, "joinnumber", 2):
-        return
-
-    ng = number_games.get(chat.id)
-    if not ng or ng["phase"] != "join":
-        await update.message.reply_text("No number game is open for joining right now.")
-        return
-
-    if user.id in ng["players"]:
-        await update.message.reply_text("You've already joined 👍")
-        return
-
-    if len(ng["players"]) >= ng["max_players"]:
-        await update.message.reply_text(f"❌ Game is full! Maximum {ng['max_players']} players allowed.")
-        return
-
-    ng["players"][user.id] = name_of(user)
-    await update.message.reply_text(
-        f"✅ {name_of(user)} joined! Total players: {len(ng['players'])}/{ng['max_players']}"
-    )
-
-    # 2P mode: jaise hi 2 players join karein, turant start karo
-    if ng["is_2p"] and len(ng["players"]) == 2:
-        ng["start_now"].set()
-
-
-async def cancelnumber_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    chat = update.effective_chat
-    ng = number_games.get(chat.id)
-    if not ng:
-        return
-
-    uid = update.effective_user.id
-    if uid != ng["starter"] and not await is_group_admin(context.bot, chat.id, uid):
-        await update.message.reply_text("Only the game starter or an admin can cancel.")
-        return
-
-    ng["task"].cancel()
+# REMOVED: /joinnumber and /cancelnumber commands
+# async def joinnumber_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
+#     chat = update.effective_chat
+#     user = update.effective_user
+#
+#     if on_cooldown(user.id, "joinnumber", 2):
+#         return
+#
+#     ng = number_games.get(chat.id)
+#     if not ng or ng["phase"] != "join":
+#         await update.message.reply_text("No number game is open for joining right now.")
+#         return
+#
+#     if user.id in ng["players"]:
+#         await update.message.reply_text("You've already joined 👍")
+#         return
+#
+#     if len(ng["players"]) >= ng["max_players"]:
+#         await update.message.reply_text(f"❌ Game is full! Maximum {ng['max_players']} players allowed.")
+#         return
+#
+#     ng["players"][user.id] = name_of(user)
+#     await update.message.reply_text(
+#         f"✅ {name_of(user)} joined! Total players: {len(ng['players'])}/{ng['max_players']}"
+#     )
+#
+#     # 2P mode: jaise hi 2 players join karein, turant start karo
+#     if ng["is_2p"] and len(ng["players"]) == 2:
+#         ng["start_now"].set()
+#
+#
+# async def cancelnumber_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
+#     chat = update.effective_chat
+#     ng = number_games.get(chat.id)
+#     if not ng:
+#         return
+#
+#     uid = update.effective_user.id
+#     if uid != ng["starter"] and not await is_group_admin(context.bot, chat.id, uid):
+#         await update.message.reply_text("Only the game starter or an admin can cancel.")
+#         return
+#
+#     ng["task"].cancel()
 
 
 async def run_number_game(app, chat_id):
@@ -1950,7 +1951,7 @@ async def send_number_final(bot, chat_id, ng):
         f"🏆 <b>GAME OVER</b>\n\n"
         f"{chr(10).join(lines)}\n\n"
         f"{winner_text}\n\n"
-        f"Play again: Type /joinnumber when a new game starts! 🎮"
+        f"Thanks for playing! 🎮"
     )
 
     # Save to leaderboard
@@ -1988,7 +1989,7 @@ async def post_init(app):
         BotCommand("join", "Join the running game"),
         # REMOVED: BotCommand("guessnumbergame", "Start number guessing game (3-20 players)"),
         # REMOVED: BotCommand("2pguessnumbergame", "Start 2-player number game"),
-        BotCommand("joinnumber", "Join number guessing game"),
+        # REMOVED: BotCommand("joinnumber", "Join number guessing game"),
         BotCommand("leaderboard", "Group leaderboard"),
         BotCommand("mystats", "Your stats and badges"),
         BotCommand("topplayers", "Highest scorers across all groups"),
@@ -2000,7 +2001,7 @@ async def post_init(app):
         BotCommand("wyr", "Would you rather poll"),
         BotCommand("rate", "Rate yourself or reply to rate someone"),
         BotCommand("cancel", "Cancel the game"),
-        BotCommand("cancelnumber", "Cancel number game"),
+        # REMOVED: BotCommand("cancelnumber", "Cancel number game"),
     ])
 
 
@@ -2020,7 +2021,7 @@ def main():
         ("truth", truth_cmd), ("dare", dare_cmd), ("td", td_cmd), ("wyr", wyr_cmd), ("rate", rate_cmd),
         ("admin", admin_cmd), ("broadcast", broadcast_cmd),
         # REMOVED: ("guessnumbergame", guessnumbergame_cmd), ("2pguessnumbergame", p2guessnumbergame_cmd),
-        ("joinnumber", joinnumber_cmd), ("cancelnumber", cancelnumber_cmd),
+        # REMOVED: ("joinnumber", joinnumber_cmd), ("cancelnumber", cancelnumber_cmd),
     ]:
         app.add_handler(CommandHandler(name, fn))
     app.add_handler(CallbackQueryHandler(guess_cb, pattern=r"^gs:"))
