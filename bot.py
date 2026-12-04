@@ -1649,40 +1649,41 @@ async def send_final(bot, chat_id, g):
 # =====================================================================
 #                      NUMBER GUESSING GAME
 # =====================================================================
-async def guessnumbergame_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    chat = update.effective_chat
-    if chat.type == "private":
-        await update.message.reply_text("This game is played in a group. Add me to a group and type /guessnumbergame")
-        return
-
-    if chat.id in number_games:
-        await update.message.reply_text("🎮 A number guessing game is already running!")
-        return
-
-    if chat.id in games:
-        await update.message.reply_text("⚠️ Statement game is running. Finish that first!")
-        return
-
-    await touch_group(chat)
-    await start_number_game(context.application, chat.id, chat.title, update.effective_user.id, min_players=3, max_players=20)
-
-
-async def p2guessnumbergame_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    chat = update.effective_chat
-    if chat.type == "private":
-        await update.message.reply_text("This game is played in a group. Add me to a group and type /2pguessnumbergame")
-        return
-
-    if chat.id in number_games:
-        await update.message.reply_text("🎮 A number guessing game is already running!")
-        return
-
-    if chat.id in games:
-        await update.message.reply_text("⚠️ Statement game is running. Finish that first!")
-        return
-
-    await touch_group(chat)
-    await start_number_game(context.application, chat.id, chat.title, update.effective_user.id, min_players=2, max_players=2)
+# REMOVED: /guessnumbergame and /2pguessnumbergame commands
+# async def guessnumbergame_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
+#     chat = update.effective_chat
+#     if chat.type == "private":
+#         await update.message.reply_text("This game is played in a group. Add me to a group and type /guessnumbergame")
+#         return
+#
+#     if chat.id in number_games:
+#         await update.message.reply_text("🎮 A number guessing game is already running!")
+#         return
+#
+#     if chat.id in games:
+#         await update.message.reply_text("⚠️ Statement game is running. Finish that first!")
+#         return
+#
+#     await touch_group(chat)
+#     await start_number_game(context.application, chat.id, chat.title, update.effective_user.id, min_players=3, max_players=20)
+#
+#
+# async def p2guessnumbergame_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
+#     chat = update.effective_chat
+#     if chat.type == "private":
+#         await update.message.reply_text("This game is played in a group. Add me to a group and type /2pguessnumbergame")
+#         return
+#
+#     if chat.id in number_games:
+#         await update.message.reply_text("🎮 A number guessing game is already running!")
+#         return
+#
+#     if chat.id in games:
+#         await update.message.reply_text("⚠️ Statement game is running. Finish that first!")
+#         return
+#
+#     await touch_group(chat)
+#     await start_number_game(context.application, chat.id, chat.title, update.effective_user.id, min_players=2, max_players=2)
 
 
 async def start_number_game(app, chat_id, title, starter_id, min_players, max_players):
@@ -1949,7 +1950,7 @@ async def send_number_final(bot, chat_id, ng):
         f"🏆 <b>GAME OVER</b>\n\n"
         f"{chr(10).join(lines)}\n\n"
         f"{winner_text}\n\n"
-        f"Play again: /guessnumbergame or /2pguessnumbergame! 🎮"
+        f"Play again: Type /joinnumber when a new game starts! 🎮"
     )
 
     # Save to leaderboard
@@ -1985,8 +1986,8 @@ async def post_init(app):
         BotCommand("help", "How to play"),
         BotCommand("game", "Start a new game (in group)"),
         BotCommand("join", "Join the running game"),
-        BotCommand("guessnumbergame", "Start number guessing game (3-20 players)"),
-        BotCommand("2pguessnumbergame", "Start 2-player number game"),
+        # REMOVED: BotCommand("guessnumbergame", "Start number guessing game (3-20 players)"),
+        # REMOVED: BotCommand("2pguessnumbergame", "Start 2-player number game"),
         BotCommand("joinnumber", "Join number guessing game"),
         BotCommand("leaderboard", "Group leaderboard"),
         BotCommand("mystats", "Your stats and badges"),
@@ -2018,7 +2019,7 @@ def main():
         ("topplayers", topplayers_cmd), ("topgroup", topgroup_cmd), ("settings", settings_cmd),
         ("truth", truth_cmd), ("dare", dare_cmd), ("td", td_cmd), ("wyr", wyr_cmd), ("rate", rate_cmd),
         ("admin", admin_cmd), ("broadcast", broadcast_cmd),
-        ("guessnumbergame", guessnumbergame_cmd), ("2pguessnumbergame", p2guessnumbergame_cmd),
+        # REMOVED: ("guessnumbergame", guessnumbergame_cmd), ("2pguessnumbergame", p2guessnumbergame_cmd),
         ("joinnumber", joinnumber_cmd), ("cancelnumber", cancelnumber_cmd),
     ]:
         app.add_handler(CommandHandler(name, fn))
