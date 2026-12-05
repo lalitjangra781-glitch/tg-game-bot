@@ -36,7 +36,6 @@ REACTION_WINDOW = 20            # 😂🔥 vote karne ka time
 POINTS_PER_RIGHT = 2
 POINTS_PERFECT_BONUS = 2        # saare guess sahi to bonus
 POINTS_FOOLED = 1               # target ne galat guess kiya to writer ko
-HINT_COST = 1
 
 # Group settings (/settings se badalti hain)
 DEFAULT_CFG = {"join": 120, "stime": 120, "minp": 3, "lang": "hi", "filter": 1, "stype": "mix"}
@@ -68,7 +67,7 @@ SETTINGS_KEY = "__settings__"  # har group ki settings
 META_KEYS = {GROUPS_KEY, SETTINGS_KEY}
 
 IST = timezone(timedelta(hours=5, minutes=30))
-STAT_FIELDS = ["points", "games", "wins", "right", "asked", "perfect", "fooled", "funny", "hints", "wpts", "mpts"]
+STAT_FIELDS = ["points", "games", "wins", "right", "asked", "perfect", "fooled", "funny", "wpts", "mpts"]
 
 
 def week_id():
@@ -299,8 +298,12 @@ def _top_players_sync(limit=15):
 
 
 def _top_groups_sync(limit=10):
-    groups = _load_all().get(GROUPS_KEY, {})
-    rows = [g for g in groups.values() if g.get("games", 0) > 0]
+    allk = _load_all()
+    groups = allk.get(GROUPS_KEY, {})
+    rows = [
+        {**g, "players": len(allk.get(cid, {}))}
+        for cid, g in groups.items() if g.get("games", 0) > 0
+    ]
     return sorted(rows, key=lambda g: -g["games"])[:limit]
 
 
@@ -376,8 +379,6 @@ T = {
         "stmts_header": "📜 <b>Round {n} — Statements:</b>",
         "guess_prompt": "{target}, ab guess karo ki kaun si statement kisne boli! 👇\n(Result round khatam hone ke baad milega 🤐)",
         "question": "❓ Statement <b>#{i}</b> kisne boli?",
-        "btn_hint": "💡 Hint (-1 pt)",
-        "hint_alert": "💡 Hint: likhne wale ka naam '{letter}' se shuru hota hai",
         "locked": "🔒 Statement #{i}: jawab lock ho gaya. Result round ke baad milega!",
         "locked_alert": "Jawab lock ho gaya 🔒",
         "only_target": "Sirf target guess kar sakta hai! 🎯",
@@ -389,9 +390,8 @@ T = {
         "no_guess": "koi guess nahi",
         "res_summary": "⭐ {target} ne <b>{right}/{total}</b> sahi kiye → <b>+{pts} points</b>",
         "bonus_line": "🎁 Perfect round bonus: +{b}",
-        "hint_line": "💡 Hints ka kharcha: -{h}",
         "fooled_line": "🦊 Target ko chakma diya: {names} (+{p} each)",
-        "react_prompt": "😂🔥 Kaunsi statement sabse mazedaar thi? Vote karo! ({secs} sec)",
+        "react_prompt": "❤️ Kaunsi statement sabse best thi? Heart wale button pe vote karo! ({secs} sec)",
         "react_own": "Apni statement pe vote nahi kar sakte 😄",
         "react_closed": "Voting band ho chuki hai.",
         "award": "🎖 <b>Statement of the Round</b>\n\n{text}\n— <b>{author}</b> ({votes} votes) 🎉",
@@ -433,8 +433,6 @@ T = {
         "stmts_header": "📜 <b>Round {n} — Statements:</b>",
         "guess_prompt": "{target}, now guess who wrote each statement! 👇\n(The result is revealed after the round 🤐)",
         "question": "❓ Who wrote statement <b>#{i}</b>?",
-        "btn_hint": "💡 Hint (-1 pt)",
-        "hint_alert": "💡 Hint: the writer's name starts with '{letter}'",
         "locked": "🔒 Statement #{i}: answer locked. The result comes after the round!",
         "locked_alert": "Answer locked 🔒",
         "only_target": "Only the target can guess! 🎯",
@@ -446,9 +444,8 @@ T = {
         "no_guess": "no guess",
         "res_summary": "⭐ {target} got <b>{right}/{total}</b> right → <b>+{pts} points</b>",
         "bonus_line": "🎁 Perfect round bonus: +{b}",
-        "hint_line": "💡 Hint cost: -{h}",
         "fooled_line": "🦊 Fooled the target: {names} (+{p} each)",
-        "react_prompt": "😂🔥 Which statement was the best? Vote! ({secs} sec)",
+        "react_prompt": "❤️ Which statement was the best? Vote with the heart buttons! ({secs} sec)",
         "react_own": "You can't vote on your own statement 😄",
         "react_closed": "Voting is closed.",
         "award": "🎖 <b>Statement of the Round</b>\n\n{text}\n— <b>{author}</b> ({votes} votes) 🎉",
@@ -502,12 +499,11 @@ HELP_TEXT = (
     "5️⃣ Back in the group, I post all statements (numbered, anonymous). "
     "The target guesses who wrote each one by tapping a name. "
     "A name that is already picked disappears from the next options\n"
-    "6️⃣ Results are revealed only after the round ends. Everyone can vote 😂🔥 for the best statement\n"
+    "6️⃣ Results are revealed only after the round ends. Everyone can vote ❤️ for the best statement\n"
     "7️⃣ Every player becomes the target once. At the end I show the full leaderboard 🏆\n\n"
     "<b>Points</b>\n"
     "• Each correct guess: +2 for the target\n"
     "• All guesses correct: +2 bonus\n"
-    "• 💡 Hint (shows the first letter of the writer's name): -1 point\n"
     "• If the target guesses wrong, the writer gets +1 for fooling them 🦊\n\n"
     "<b>Commands</b>\n"
     "/game — start a new game (in a group)\n"
@@ -845,6 +841,12 @@ async def help_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text(HELP_TEXT, parse_mode=ParseMode.HTML)
 
 
+async def help_cb(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    """/start ke 'How To Play' button se /help wala text bhejta hai."""
+    await update.callback_query.answer()
+    await context.bot.send_message(update.effective_chat.id, HELP_TEXT, parse_mode=ParseMode.HTML)
+
+
 async def start_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if update.effective_chat.type != "private":
         return
@@ -863,12 +865,14 @@ async def start_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
             f"Add me to your group, send /game and let the fun begin!\n"
             f"Want the rules? Send /help 📖"
         )
-        kb = InlineKeyboardMarkup(
-            [[InlineKeyboardButton(
-                "➕ Add me to your group & start the fun!",
-                url=f"https://t.me/{context.bot.username}?startgroup=true",
-            )]]
-        )
+        kb = InlineKeyboardMarkup([
+            [InlineKeyboardButton("➕ Add Me To Your Group", url=f"https://t.me/{context.bot.username}?startgroup=true")],
+            [
+                InlineKeyboardButton("📢 Updates", url="https://t.me/OfficialCodingExpert"),
+                InlineKeyboardButton("💬 Group", url="https://t.me/+b-OqgOZDmyUzODY1"),
+            ],
+            [InlineKeyboardButton("🤔 How To Play", callback_data="howto")],
+        ])
         await update.message.reply_text(text, parse_mode=ParseMode.HTML, reply_markup=kb)
         return
 
@@ -923,11 +927,11 @@ PERIOD_TITLES = {"all": "All Time", "week": "This Week", "month": "This Month"}
 
 
 def lb_markup():
-    return InlineKeyboardMarkup([[
-        InlineKeyboardButton("🏆 All time", callback_data="lb:all"),
-        InlineKeyboardButton("📅 This week", callback_data="lb:week"),
-        InlineKeyboardButton("🗓 This month", callback_data="lb:month"),
-    ]])
+    return InlineKeyboardMarkup([
+        [InlineKeyboardButton("🏆 All time", callback_data="lb:all")],
+        [InlineKeyboardButton("📅 This week", callback_data="lb:week")],
+        [InlineKeyboardButton("🗓 This month", callback_data="lb:month")],
+    ])
 
 
 def lb_text(rows, period):
@@ -1007,18 +1011,58 @@ async def mystats_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
         f"🔍 Perfect rounds: <b>{st['perfect']}</b>\n"
         f"🦊 Times you fooled the target: <b>{st['fooled']}</b>\n"
         f"😂 Statement of the Round awards: <b>{st['funny']}</b>\n"
-        f"💡 Hints used: <b>{st['hints']}</b>\n"
         f"🏘 Groups played in: <b>{st['groups']}</b>\n\n"
         f"🏅 Badges: {badge_txt}",
         parse_mode=ParseMode.HTML,
     )
 
 
+PAGE_SIZE = 15
+
+
+def page_markup(prefix, page, pages):
+    if pages <= 1:
+        return None
+    row = []
+    if page > 0:
+        row.append(InlineKeyboardButton("⬅️ Previous", callback_data=f"{prefix}:{page - 1}"))
+    if page < pages - 1:
+        row.append(InlineKeyboardButton("Next ➡️", callback_data=f"{prefix}:{page + 1}"))
+    return InlineKeyboardMarkup([row])
+
+
+def tp_text(rows, page):
+    pages = max(1, -(-len(rows) // PAGE_SIZE))
+    page = min(max(page, 0), pages - 1)
+    start = page * PAGE_SIZE
+    lines = [
+        f"{medal(start + i)} <b>{html.escape(r['name'])}</b> — {r['points']} pts"
+        for i, r in enumerate(rows[start:start + PAGE_SIZE])
+    ]
+    head = "🌟 <b>Top Players (All Groups)</b>" + (f" — Page {page + 1}/{pages}" if pages > 1 else "")
+    return head + "\n\n" + "\n".join(lines), page, pages
+
+
+def tg_text(rows, page):
+    pages = max(1, -(-len(rows) // PAGE_SIZE))
+    page = min(max(page, 0), pages - 1)
+    start = page * PAGE_SIZE
+    lines = []
+    for i, r in enumerate(rows[start:start + PAGE_SIZE]):
+        p = r["players"]
+        lines.append(
+            f"{medal(start + i)} <b>{html.escape(r['title'])}</b> — {gm(r['games'])} · "
+            f"👥 {p} player" + ("" if p == 1 else "s")
+        )
+    head = "🏘 <b>Top Groups (Most Games Played)</b>" + (f" — Page {page + 1}/{pages}" if pages > 1 else "")
+    return head + "\n\n" + "\n".join(lines), page, pages
+
+
 async def topplayers_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if on_cooldown(update.effective_user.id, "top", 5):
         return
     try:
-        rows = await asyncio.to_thread(_top_players_sync, 15)
+        rows = await asyncio.to_thread(_top_players_sync, None)
     except Exception:
         logging.exception("topplayers failed")
         await update.message.reply_text("⚠️ Couldn't load top players right now, please try again later.")
@@ -1027,17 +1071,35 @@ async def topplayers_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if not rows:
         await update.message.reply_text("No points have been scored yet. Play a game with /game! 🎮")
         return
-    lines = [f"{medal(i)} <b>{html.escape(r['name'])}</b> — {r['points']} pts" for i, r in enumerate(rows)]
-    await update.message.reply_text(
-        "🌟 <b>Top Players (All Groups)</b>\n\n" + "\n".join(lines), parse_mode=ParseMode.HTML
-    )
+    text, page, pages = tp_text(rows, 0)
+    await update.message.reply_text(text, parse_mode=ParseMode.HTML, reply_markup=page_markup("tp", page, pages))
+
+
+async def topplayers_cb(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    q = update.callback_query
+    try:
+        page = int(q.data.split(":")[1])
+        rows = await asyncio.to_thread(_top_players_sync, None)
+    except Exception:
+        await q.answer("Couldn't load, try again.", show_alert=True)
+        return
+    rows = [r for r in rows if r["points"] > 0]
+    if not rows:
+        await q.answer()
+        return
+    text, page, pages = tp_text(rows, page)
+    await q.answer()
+    try:
+        await q.edit_message_text(text, parse_mode=ParseMode.HTML, reply_markup=page_markup("tp", page, pages))
+    except Exception:
+        pass
 
 
 async def topgroup_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if on_cooldown(update.effective_user.id, "top", 5):
         return
     try:
-        rows = await asyncio.to_thread(_top_groups_sync, 10)
+        rows = await asyncio.to_thread(_top_groups_sync, None)
     except Exception:
         logging.exception("topgroup failed")
         await update.message.reply_text("⚠️ Couldn't load top groups right now, please try again later.")
@@ -1045,10 +1107,27 @@ async def topgroup_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if not rows:
         await update.message.reply_text("No games have been completed yet. Start with /game! 🎮")
         return
-    lines = [f"{medal(i)} <b>{html.escape(r['title'])}</b> — {gm(r['games'])}" for i, r in enumerate(rows)]
-    await update.message.reply_text(
-        "🏘 <b>Top Groups (Most Games Played)</b>\n\n" + "\n".join(lines), parse_mode=ParseMode.HTML
-    )
+    text, page, pages = tg_text(rows, 0)
+    await update.message.reply_text(text, parse_mode=ParseMode.HTML, reply_markup=page_markup("tg", page, pages))
+
+
+async def topgroup_cb(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    q = update.callback_query
+    try:
+        page = int(q.data.split(":")[1])
+        rows = await asyncio.to_thread(_top_groups_sync, None)
+    except Exception:
+        await q.answer("Couldn't load, try again.", show_alert=True)
+        return
+    if not rows:
+        await q.answer()
+        return
+    text, page, pages = tg_text(rows, page)
+    await q.answer()
+    try:
+        await q.edit_message_text(text, parse_mode=ParseMode.HTML, reply_markup=page_markup("tg", page, pages))
+    except Exception:
+        pass
 
 
 # =====================================================================
@@ -1403,7 +1482,7 @@ async def play_round(bot, chat_id, g, n, total, target):
     secs = cfg["stime"]
     g.update(
         phase="statements", round=n, target=target, givers=givers, statements={}, stype=stype,
-        all_in=asyncio.Event(), done=asyncio.Event(), hinted=set(), hints_used=0, react=None,
+        all_in=asyncio.Event(), done=asyncio.Event(), react=None,
     )
     for u in players:
         dm_map.pop(u, None)
@@ -1480,15 +1559,12 @@ async def play_round(bot, chat_id, g, n, total, target):
 
     asked = len(g["guesses"])
     bonus = POINTS_PERFECT_BONUS if right == len(items) and len(items) >= 2 else 0
-    hints = g["hints_used"] * HINT_COST
-    pts = max(0, right * POINTS_PER_RIGHT + bonus - hints)
+    pts = max(0, right * POINTS_PER_RIGHT + bonus)
     g["scores"][target] += pts
     bump(g, target, "right", right)
     bump(g, target, "asked", asked)
     if bonus:
         bump(g, target, "perfect")
-    if g["hints_used"]:
-        bump(g, target, "hints", g["hints_used"])
     for a in fooled:
         g["scores"][a] += POINTS_FOOLED
         bump(g, a, "fooled")
@@ -1496,8 +1572,6 @@ async def play_round(bot, chat_id, g, n, total, target):
     summary = [tr(L, "res_summary", target=html.escape(players[target]), right=right, total=len(items), pts=pts)]
     if bonus:
         summary.append(tr(L, "bonus_line", b=bonus))
-    if hints:
-        summary.append(tr(L, "hint_line", h=hints))
     if fooled:
         names = ", ".join(html.escape(players[a]) for a in fooled)
         summary.append(tr(L, "fooled_line", names=names, p=POINTS_FOOLED))
@@ -1516,7 +1590,6 @@ async def ask_question(bot, chat_id, g):
         [InlineKeyboardButton(g["players"][u], callback_data=f"gs:{chat_id}:{g['round']}:{i}:{u}")]
         for u in avail
     ]
-    rows.append([InlineKeyboardButton(tr(L, "btn_hint"), callback_data=f"gh:{chat_id}:{g['round']}:{i}")])
     await say(bot, chat_id, tr(L, "question", i=i + 1), reply_markup=InlineKeyboardMarkup(rows))
 
 
@@ -1552,44 +1625,25 @@ async def guess_cb(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await ask_question(context.bot, chat_id, g)
 
 
-async def hint_cb(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    q = update.callback_query
-    try:
-        _, chat_id, rnd, i = q.data.split(":")
-        chat_id, rnd, i = int(chat_id), int(rnd), int(i)
-    except ValueError:
-        return
-    g = games.get(chat_id)
-    L = g["lang"] if g else "hi"
-    if not g or g.get("phase") != "guess" or g.get("round") != rnd or i != g["idx"]:
-        await q.answer(tr(L, "round_over"), show_alert=True)
-        return
-    if q.from_user.id != g["target"]:
-        await q.answer(tr(L, "only_target"), show_alert=True)
-        return
-    author = g["items"][i][0]
-    nm = g["players"][author]
-    letter = next((c for c in nm if c.isalnum()), nm[:1]).upper()
-    if i not in g["hinted"]:  # ek statement ka hint ek hi baar charge hota hai
-        g["hinted"].add(i)
-        g["hints_used"] += 1
-    await q.answer(tr(L, "hint_alert", letter=letter), show_alert=True)
+# ---------------- statement voting (❤️) ----------------
+def short(text, n=40):
+    text = " ".join(text.split())
+    return text if len(text) <= n else text[: n - 1] + "…"
 
 
-# ---------------- reactions (😂 / 🔥) ----------------
 def react_markup(chat_id, g):
     r = g["react"]
     rows = []
     for i, v in enumerate(r["votes"]):
         rows.append([
-            InlineKeyboardButton(f"😂 #{i + 1} · {len(v['l'])}", callback_data=f"rx:{chat_id}:{r['round']}:{i}:l"),
-            InlineKeyboardButton(f"🔥 #{i + 1} · {len(v['f'])}", callback_data=f"rx:{chat_id}:{r['round']}:{i}:f"),
+            InlineKeyboardButton(f"❤️ {len(v)} · {short(g['items'][i][1])}",
+                                 callback_data=f"rx:{chat_id}:{r['round']}:{i}"),
         ])
     return InlineKeyboardMarkup(rows)
 
 
 async def open_reactions(bot, chat_id, g, n):
-    g["react"] = {"round": n, "open": True, "votes": [{"l": set(), "f": set()} for _ in g["items"]]}
+    g["react"] = {"round": n, "open": True, "votes": [set() for _ in g["items"]]}
     msg = await say(bot, chat_id, tr(g["lang"], "react_prompt", secs=REACTION_WINDOW),
                     reply_markup=react_markup(chat_id, g))
     g["react"]["msg"] = msg.message_id
@@ -1604,7 +1658,7 @@ async def close_reactions(bot, chat_id, g):
         await bot.edit_message_reply_markup(chat_id, r["msg"], reply_markup=None)
     except Exception:
         pass
-    totals = [len(v["l"]) + len(v["f"]) for v in r["votes"]]
+    totals = [len(v) for v in r["votes"]]
     best = max(totals) if totals else 0
     if best > 0:
         i = totals.index(best)
@@ -1617,7 +1671,7 @@ async def close_reactions(bot, chat_id, g):
 async def react_cb(update: Update, context: ContextTypes.DEFAULT_TYPE):
     q = update.callback_query
     try:
-        _, chat_id, rnd, i, kind = q.data.split(":")
+        _, chat_id, rnd, i = q.data.split(":")
         chat_id, rnd, i = int(chat_id), int(rnd), int(i)
     except ValueError:
         return
@@ -1632,13 +1686,13 @@ async def react_cb(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await q.answer(tr(L, "react_own"), show_alert=True)
         return
     v = r["votes"][i]
-    mine, other = (v["l"], v["f"]) if kind == "l" else (v["f"], v["l"])
-    if uid in mine:
-        mine.discard(uid)      # dobara dabane par vote hat jata hai
+    if uid in v:
+        v.discard(uid)         # dobara dabane par vote hat jata hai
     else:
-        other.discard(uid)
-        mine.add(uid)
-    await q.answer("👍")
+        for other in r["votes"]:   # ek user ka ek hi vote (naya vote purana hata deta hai)
+            other.discard(uid)
+        v.add(uid)
+    await q.answer("❤️")
     try:
         await q.edit_message_reply_markup(reply_markup=react_markup(chat_id, g))
     except Exception:
@@ -1729,8 +1783,10 @@ def main():
     ]:
         app.add_handler(CommandHandler(name, fn))
     app.add_handler(CallbackQueryHandler(guess_cb, pattern=r"^gs:"))
-    app.add_handler(CallbackQueryHandler(hint_cb, pattern=r"^gh:"))
     app.add_handler(CallbackQueryHandler(react_cb, pattern=r"^rx:"))
+    app.add_handler(CallbackQueryHandler(topplayers_cb, pattern=r"^tp:"))
+    app.add_handler(CallbackQueryHandler(topgroup_cb, pattern=r"^tg:"))
+    app.add_handler(CallbackQueryHandler(help_cb, pattern=r"^howto$"))
     app.add_handler(CallbackQueryHandler(lb_cb, pattern=r"^lb:"))
     app.add_handler(CallbackQueryHandler(set_cb, pattern=r"^set:"))
     app.add_handler(CallbackQueryHandler(td_cb, pattern=r"^td:"))
