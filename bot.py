@@ -826,6 +826,7 @@ async def send_blocks(bot, chat_id, blocks):
     for b in blocks:
         if chunk and len(chunk) + len(b) + 2 > 3800:
             await say(bot, chat_id, chunk)
+            await asyncio.sleep(0.3)  # Small delay between chunks
             chunk = b
         else:
             chunk = f"{chunk}\n\n{b}" if chunk else b
@@ -1796,17 +1797,31 @@ async def play_round(bot, chat_id, g, n, total, target):
     items = list(statements.items())
     random.shuffle(items)
     g.update(phase="guess", items=items, idx=0, guesses=[], used=set(), options=[u for u, _ in items])
+    
+    # Verify game state before proceeding
+    if not items or not players.get(target):
+        logging.error(f"Invalid game state: items={len(items)}, target={target}")
+        g["phase"] = "reveal"
+        await say(bot, chat_id, "⚠️ Game state error. Skipping this round.")
+        return False
+    
     blocks = [tr(L, "stmts_header", n=n)]
     blocks.append("\n".join(f"<b>{i + 1}.</b> {html.escape(t)}" for i, (_, t) in enumerate(items)))
     blocks.append(tr(L, "guess_prompt", target=mention(target, players[target])))
     await send_blocks(bot, chat_id, blocks)
     
     # Small delay to ensure messages are delivered
-    await asyncio.sleep(1)
+    await asyncio.sleep(1.5)  # Increased from 1s to 1.5s for better reliability
+    
+    # Double-check game is still in correct state
+    if g.get("phase") != "guess":
+        logging.warning(f"Game phase changed unexpectedly: {g.get('phase')}")
+        return False
+    
     await ask_question(bot, chat_id, g)
 
     # Increased timeout with buffer time
-    total_timeout = GUESS_TIME_PER_STATEMENT * len(items) + 60  # Added 30s extra buffer
+    total_timeout = GUESS_TIME_PER_STATEMENT * len(items) + 60  # Added extra buffer
     try:
         await asyncio.wait_for(g["done"].wait(), timeout=total_timeout)
     except asyncio.TimeoutError:
