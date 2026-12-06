@@ -15,7 +15,7 @@ import urllib.request
 from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
-from telegram import BotCommand, InlineKeyboardButton, InlineKeyboardMarkup, Update
+from telegram import BotCommand, InlineKeyboardButton, InlineKeyboardMarkup, LinkPreviewOptions, Update
 from telegram.constants import ParseMode
 from telegram.ext import (
     ApplicationBuilder,
@@ -142,12 +142,14 @@ def _chat_keys(allk):
 
 
 # ---- groups info ----
-def _touch_group_sync(chat_id, title=None, active=None, add_game=False):
+def _touch_group_sync(chat_id, title=None, active=None, add_game=False, username=None):
     with _file_lock:
         groups = _load_chat(GROUPS_KEY)
         e = groups.setdefault(str(chat_id), {"title": title or "Unknown", "games": 0, "active": True})
         if title:
             e["title"] = title
+        if username is not None:
+            e["username"] = username
         if active is not None:
             e["active"] = active
         if add_game:
@@ -159,7 +161,7 @@ async def touch_group(chat, active=None):
     if chat.type not in ("group", "supergroup"):
         return
     try:
-        await asyncio.to_thread(_touch_group_sync, chat.id, chat.title, active)
+        await asyncio.to_thread(_touch_group_sync, chat.id, chat.title, active, False, chat.username or "")
     except Exception:
         logging.exception("group save failed")
 
@@ -312,45 +314,71 @@ def _active_groups_sync():
     return [int(cid) for cid, g in groups.items() if g.get("active", True)]
 
 
-def _admin_report_sync():
+ADMIN_PAGE_SIZE = 10
+
+
+def _admin_report_sync(page=0):
+    """Admin panel: upar total members, phir 10-10 groups ke pages. (text, page, pages) return karta hai."""
     allk = _load_all()
     groups = allk.get(GROUPS_KEY, {})
     chat_ids = set(groups) | set(_chat_keys(allk))
     unique_players = set()
     total_games = 0
-    group_blocks = []
     active_count = 0
-    for cid in sorted(chat_ids):
+    infos = []
+    for cid in chat_ids:
         meta = groups.get(cid, {"title": "Unknown", "games": 0, "active": True})
         players = allk.get(cid, {})
         unique_players.update(players)
         total_games += meta.get("games", 0)
         active = meta.get("active", True)
         active_count += 1 if active else 0
-        status = "✅ bot is in group" if active else "🚫 bot removed"
-        head = (
-            f"📌 <b>{html.escape(meta.get('title', 'Unknown'))}</b>\n"
-            f"🆔 <code>{cid}</code> | {status}\n"
-            f"🎮 Games: {meta.get('games', 0)} | 👥 Players: {len(players)}"
-        )
-        rows = sorted(players.items(), key=lambda kv: -kv[1].get("points", 0))
-        lines = [
-            f"{html.escape(e['name'][:40])} — <code>{uid}</code> — {e.get('points', 0)} pts"
-            for uid, e in rows
-        ]
-        if not lines:
-            group_blocks.append(head)
-            continue
-        for i in range(0, len(lines), 15):
-            part = "\n".join(lines[i:i + 15])
-            group_blocks.append((head + "\n\n" if i == 0 else "") + part)
+        infos.append((cid, meta, players, active))
+    infos.sort(key=lambda x: (-x[1].get("games", 0), x[1].get("title", "")))
+
+    pages = max(1, -(-len(infos) // ADMIN_PAGE_SIZE))
+    page = min(max(page, 0), pages - 1)
+    chunk = infos[page * ADMIN_PAGE_SIZE:(page + 1) * ADMIN_PAGE_SIZE]
+
     header = (
-        "👑 <b>Admin Panel</b>\n\n"
-        f"🏘 Groups: {len(chat_ids)} (bot abhi active: {active_count})\n"
-        f"🎮 Total games: {total_games}\n"
-        f"👥 Unique players: {len(unique_players)}"
+        "👑 <b>ADMIN PANEL</b>\n"
+        "━━━━━━━━━━━━━━━━\n"
+        f"👥 Total Members: <b>{len(unique_players)}</b> <i>(jinhone game khela)</i>\n"
+        f"🏘 Groups: <b>{len(chat_ids)}</b> <i>(abhi active: {active_count})</i>\n"
+        f"🎮 Total Games: <b>{total_games}</b>\n"
+        "━━━━━━━━━━━━━━━━"
+        + (f"\n📄 Page {page + 1}/{pages}" if pages > 1 else "")
     )
-    return [header] + group_blocks
+
+    def build(max_players):
+        parts = []
+        for n, (cid, meta, players, active) in enumerate(chunk, start=page * ADMIN_PAGE_SIZE + 1):
+            title = html.escape(meta.get("title", "Unknown"))
+            uname = meta.get("username")
+            if uname:
+                name_line = f'<a href="https://t.me/{html.escape(uname)}">{title}</a> · @{html.escape(uname)}'
+            else:
+                name_line = f"<b>{title}</b>"
+            status = "✅ bot is in group" if active else "🚫 bot removed"
+            block = (
+                f"<b>#{n}</b> 📌 {name_line}\n"
+                f"🆔 <code>{cid}</code> · {status}\n"
+                f"🎮 Games: {meta.get('games', 0)} · 👥 Players: {len(players)}"
+            )
+            rows = sorted(players.items(), key=lambda kv: -kv[1].get("points", 0))
+            for uid, e in rows[:max_players]:
+                block += f"\n   • {html.escape(e['name'][:30])} — <code>{uid}</code> — {e.get('points', 0)} pts"
+            if len(rows) > max_players:
+                block += f"\n   … +{len(rows) - max_players} more"
+            parts.append(block)
+        return header + "\n\n" + "\n\n".join(parts) if parts else header
+
+    text = build(10)
+    for cap in (5, 3, 1, 0):          # message 4096 limit se bada ho to players ki list chhoti karte jao
+        if len(text) <= 3900:
+            break
+        text = build(cap)
+    return text, page, pages
 
 
 # =====================================================================
@@ -810,15 +838,17 @@ async def say(bot, chat_id, text, **kw):
 
 async def send_blocks(bot, chat_id, blocks):
     """Lambe message ko 4096 limit se bachane ke liye chunks me bhejta hai."""
+    sent = []
     chunk = ""
     for b in blocks:
         if chunk and len(chunk) + len(b) + 2 > 3800:
-            await say(bot, chat_id, chunk)
+            sent.append(await say(bot, chat_id, chunk))
             chunk = b
         else:
             chunk = f"{chunk}\n\n{b}" if chunk else b
     if chunk:
-        await say(bot, chat_id, chunk)
+        sent.append(await say(bot, chat_id, chunk))
+    return sent
 
 
 def bump(g, uid, field, n=1):
@@ -832,6 +862,14 @@ def gm(n):
 
 def medal(i):
     return ["🥇", "🥈", "🥉"][i] if i < 3 else f"{i + 1}."
+
+
+LINE = "━━━━━━━━━━━━━━━━"
+
+
+def bar(pct, n=10):
+    filled = max(0, min(n, round(pct / 100 * n)))
+    return "▰" * filled + "▱" * (n - filled)
 
 
 # =====================================================================
@@ -935,15 +973,16 @@ def lb_markup():
 
 
 def lb_text(rows, period):
-    title = f"🏆 <b>Group Leaderboard ({PERIOD_TITLES[period]})</b>\n\n"
+    title = f"🏆 <b>GROUP LEADERBOARD</b>\n🗓 <i>{PERIOD_TITLES[period]}</i>\n{LINE}\n\n"
     if not rows:
-        return title + "No points scored in this period yet."
+        return title + "😴 No points scored in this period yet.\n\nPlay a game with /game!"
     lines = [
-        f"{medal(i)} <b>{html.escape(r['name'])}</b> — {r['points']} pts ({gm(r['games'])})"
+        f"{medal(i)} <b>{html.escape(r['name'])}</b>\n"
+        f"      ⭐ <b>{r['points']}</b> pts  ·  🎮 {gm(r['games'])}"
         for i, r in enumerate(rows[:25])
     ]
-    extra = f"\n\n...and {len(rows) - 25} more players" if len(rows) > 25 else ""
-    return title + "\n".join(lines) + extra
+    extra = f"\n\n…and {len(rows) - 25} more players" if len(rows) > 25 else ""
+    return title + "\n".join(lines) + extra + f"\n\n{LINE}\n👥 Players: <b>{len(rows)}</b>"
 
 
 async def leaderboard_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -1001,18 +1040,25 @@ async def mystats_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     win_pct = st["wins"] * 100 / games_n
     acc = st["right"] * 100 / st["asked"] if st["asked"] else 0
     badges = badges_of(st)
-    badge_txt = ", ".join(badges) if badges else "None yet — keep playing! 💪"
+    badge_txt = "\n".join(f"   {b}" for b in badges) if badges else "   None yet — keep playing! 💪"
     await update.message.reply_text(
-        f"📊 <b>Stats for {html.escape(name_of(user))}</b>\n\n"
-        f"⭐ Total points: <b>{st['points']}</b>\n"
-        f"🎮 Games played: <b>{st['games']}</b>\n"
-        f"👑 Wins: <b>{st['wins']}</b> ({win_pct:.0f}% win rate)\n"
-        f"🎯 Correct guesses: <b>{st['right']}/{st['asked']}</b> ({acc:.0f}% accuracy)\n"
-        f"🔍 Perfect rounds: <b>{st['perfect']}</b>\n"
-        f"🦊 Times you fooled the target: <b>{st['fooled']}</b>\n"
-        f"😂 Statement of the Round awards: <b>{st['funny']}</b>\n"
-        f"🏘 Groups played in: <b>{st['groups']}</b>\n\n"
-        f"🏅 Badges: {badge_txt}",
+        f"📊 <b>PLAYER STATS</b>\n"
+        f"👤 <b>{html.escape(name_of(user))}</b>\n"
+        f"{LINE}\n"
+        f"⭐ Total Points: <b>{st['points']}</b>\n"
+        f"🎮 Games Played: <b>{st['games']}</b>\n"
+        f"🏘 Groups: <b>{st['groups']}</b>\n"
+        f"{LINE}\n"
+        f"👑 Wins: <b>{st['wins']}</b>  ({win_pct:.0f}% win rate)\n"
+        f"<code>{bar(win_pct)}</code>\n"
+        f"🎯 Correct Guesses: <b>{st['right']}/{st['asked']}</b>  ({acc:.0f}% accuracy)\n"
+        f"<code>{bar(acc)}</code>\n"
+        f"{LINE}\n"
+        f"🔍 Perfect Rounds: <b>{st['perfect']}</b>\n"
+        f"🦊 Fooled The Target: <b>{st['fooled']}</b>\n"
+        f"😂 Statement Awards: <b>{st['funny']}</b>\n"
+        f"{LINE}\n"
+        f"🏅 <b>Badges</b>\n{badge_txt}",
         parse_mode=ParseMode.HTML,
     )
 
@@ -1036,11 +1082,11 @@ def tp_text(rows, page):
     page = min(max(page, 0), pages - 1)
     start = page * PAGE_SIZE
     lines = [
-        f"{medal(start + i)} <b>{html.escape(r['name'])}</b> — {r['points']} pts"
+        f"{medal(start + i)} <b>{html.escape(r['name'])}</b>\n      ⭐ <b>{r['points']}</b> points"
         for i, r in enumerate(rows[start:start + PAGE_SIZE])
     ]
-    head = "🌟 <b>Top Players (All Groups)</b>" + (f" — Page {page + 1}/{pages}" if pages > 1 else "")
-    return head + "\n\n" + "\n".join(lines), page, pages
+    head = "🌟 <b>TOP PLAYERS</b>\n🌍 <i>All Groups</i>" + (f"  ·  📄 Page {page + 1}/{pages}" if pages > 1 else "")
+    return head + f"\n{LINE}\n\n" + "\n".join(lines), page, pages
 
 
 def tg_text(rows, page):
@@ -1051,11 +1097,11 @@ def tg_text(rows, page):
     for i, r in enumerate(rows[start:start + PAGE_SIZE]):
         p = r["players"]
         lines.append(
-            f"{medal(start + i)} <b>{html.escape(r['title'])}</b> — {gm(r['games'])} · "
-            f"👥 {p} player" + ("" if p == 1 else "s")
+            f"{medal(start + i)} <b>{html.escape(r['title'])}</b>\n"
+            f"      🎮 {gm(r['games'])}  ·  👥 {p} player" + ("" if p == 1 else "s")
         )
-    head = "🏘 <b>Top Groups (Most Games Played)</b>" + (f" — Page {page + 1}/{pages}" if pages > 1 else "")
-    return head + "\n\n" + "\n".join(lines), page, pages
+    head = "🏘 <b>TOP GROUPS</b>\n🎮 <i>Most Games Played</i>" + (f"  ·  📄 Page {page + 1}/{pages}" if pages > 1 else "")
+    return head + f"\n{LINE}\n\n" + "\n".join(lines), page, pages
 
 
 async def topplayers_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -1133,19 +1179,60 @@ async def topgroup_cb(update: Update, context: ContextTypes.DEFAULT_TYPE):
 # =====================================================================
 #                          ADMIN-ONLY COMMANDS
 # =====================================================================
+async def refresh_group_info(bot):
+    """Jin groups ka username abhi tak save nahi hua unka title/username Telegram se le aata hai (public group link ke liye)."""
+    try:
+        groups = await asyncio.to_thread(_load_chat, GROUPS_KEY)
+    except Exception:
+        return
+    for cid, meta in groups.items():
+        if "username" in meta or not meta.get("active", True):
+            continue
+        try:
+            c = await bot.get_chat(int(cid))
+            await asyncio.to_thread(_touch_group_sync, int(cid), c.title, None, False, c.username or "")
+        except Exception:
+            pass
+
+
 async def admin_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if update.effective_user.id != ADMIN_ID:
         return  # baaki logon ko kuch nahi dikhega
     if update.effective_chat.type != "private":
         await update.message.reply_text("Use /admin in my DM (private chat).")
         return
+    await refresh_group_info(context.bot)
     try:
-        blocks = await asyncio.to_thread(_admin_report_sync)
+        text, page, pages = await asyncio.to_thread(_admin_report_sync, 0)
     except Exception:
         logging.exception("admin report failed")
         await update.message.reply_text("⚠️ Couldn't build the report. Check the logs.")
         return
-    await send_blocks(context.bot, update.effective_chat.id, blocks)
+    await update.message.reply_text(
+        text, parse_mode=ParseMode.HTML, reply_markup=page_markup("ad", page, pages),
+        link_preview_options=LinkPreviewOptions(is_disabled=True),
+    )
+
+
+async def admin_cb(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    q = update.callback_query
+    if q.from_user.id != ADMIN_ID:
+        await q.answer("Only the bot admin can use this.", show_alert=True)
+        return
+    try:
+        page = int(q.data.split(":")[1])
+        text, page, pages = await asyncio.to_thread(_admin_report_sync, page)
+    except Exception:
+        await q.answer("Couldn't load, try again.", show_alert=True)
+        return
+    await q.answer()
+    try:
+        await q.edit_message_text(
+            text, parse_mode=ParseMode.HTML, reply_markup=page_markup("ad", page, pages),
+            link_preview_options=LinkPreviewOptions(is_disabled=True),
+        )
+    except Exception:
+        pass
 
 
 async def broadcast_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -1468,6 +1555,11 @@ async def run_game(app, chat_id):
         logging.exception("game error")
         await say(bot, chat_id, tr(L, "error"))
     finally:
+        if g.get("pinned"):  # game beech me band hua to bhi pin hata do
+            try:
+                await bot.unpin_chat_message(chat_id, g["pinned"])
+            except Exception:
+                pass
         for u in g.get("players", {}):
             dm_map.pop(u, None)
         games.pop(chat_id, None)
@@ -1531,7 +1623,13 @@ async def play_round(bot, chat_id, g, n, total, target):
     blocks = [tr(L, "stmts_header", n=n)]
     blocks.append("\n".join(f"<b>{i + 1}.</b> {html.escape(t)}" for i, (_, t) in enumerate(items)))
     blocks.append(tr(L, "guess_prompt", target=mention(target, players[target])))
-    await send_blocks(bot, chat_id, blocks)
+    sent = await send_blocks(bot, chat_id, blocks)
+    g["pinned"] = None
+    try:  # bot admin hai aur pin ki permission hai to pin hoga, warna game normal chalta rahega
+        await bot.pin_chat_message(chat_id, sent[0].message_id, disable_notification=True)
+        g["pinned"] = sent[0].message_id
+    except Exception:
+        pass
     await ask_question(bot, chat_id, g)
 
     try:
@@ -1577,6 +1675,12 @@ async def play_round(bot, chat_id, g, n, total, target):
         summary.append(tr(L, "fooled_line", names=names, p=POINTS_FOOLED))
     blocks.append("\n".join(summary))
     await send_blocks(bot, chat_id, blocks)
+    if g.get("pinned"):  # round khatam: pin hata do
+        try:
+            await bot.unpin_chat_message(chat_id, g["pinned"])
+        except Exception:
+            pass
+        g["pinned"] = None
     return True
 
 
@@ -1787,6 +1891,7 @@ def main():
     app.add_handler(CallbackQueryHandler(topplayers_cb, pattern=r"^tp:"))
     app.add_handler(CallbackQueryHandler(topgroup_cb, pattern=r"^tg:"))
     app.add_handler(CallbackQueryHandler(help_cb, pattern=r"^howto$"))
+    app.add_handler(CallbackQueryHandler(admin_cb, pattern=r"^ad:"))
     app.add_handler(CallbackQueryHandler(lb_cb, pattern=r"^lb:"))
     app.add_handler(CallbackQueryHandler(set_cb, pattern=r"^set:"))
     app.add_handler(CallbackQueryHandler(td_cb, pattern=r"^td:"))
