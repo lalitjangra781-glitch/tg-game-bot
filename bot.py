@@ -64,10 +64,12 @@ REDIS_TOKEN = os.environ.get("UPSTASH_REDIS_REST_TOKEN")
 _file_lock = threading.RLock()
 GROUPS_KEY = "__groups__"      # groups ki info (title, games, active)
 SETTINGS_KEY = "__settings__"  # har group ki settings
-META_KEYS = {GROUPS_KEY, SETTINGS_KEY}
+DICE_KEY = "__dice__"          # /dicebonus: kis user ne last kab claim kiya
+DICE_COOLDOWN = 24 * 3600      # 24 ghante me ek hi baar
+META_KEYS = {GROUPS_KEY, SETTINGS_KEY, DICE_KEY}
 
 IST = timezone(timedelta(hours=5, minutes=30))
-STAT_FIELDS = ["points", "games", "wins", "right", "asked", "perfect", "fooled", "funny", "wpts", "mpts"]
+STAT_FIELDS = ["points", "games", "wins", "right", "asked", "perfect", "fooled", "funny", "wpts", "mpts", "dpts", "dice", "sixes"]
 
 
 def week_id():
@@ -77,6 +79,10 @@ def week_id():
 
 def month_id():
     return datetime.now(IST).strftime("%Y-%m")
+
+
+def day_id():
+    return datetime.now(IST).strftime("%Y-%m-%d")
 
 
 def _redis(cmd):
@@ -200,6 +206,27 @@ BADGES = [
     ("🦊 Sneaky Fox", "fooled", 10),   # 10 baar target ko chakma diya
     ("👑 Champion", "wins", 5),        # 5 game jeete
     ("🎮 Veteran", "games", 10),       # 10 games khele
+    # ---- naye badges ----
+    ("🌱 Rookie", "games", 1),             # pehla game
+    ("🎮 Regular", "games", 5),            # 5 games
+    ("🏅 Dedicated", "games", 25),         # 25 games
+    ("🥇 First Win", "wins", 1),           # pehli jeet
+    ("🔥 On Fire", "wins", 3),             # 3 jeet
+    ("🎯 Sharpshooter", "right", 25),      # 25 sahi guess
+    ("🧠 Mastermind", "right", 50),        # 50 sahi guess
+    ("🔮 Mind Reader", "right", 100),      # 100 sahi guess
+    ("💎 Flawless", "perfect", 1),         # pehla perfect round
+    ("🏆 Grandmaster", "perfect", 10),     # 10 perfect rounds
+    ("😈 Trickster", "fooled", 25),        # 25 baar target ko chakma diya
+    ("🎭 Master of Disguise", "fooled", 50),  # 50 baar chakma diya
+    ("🤣 Comedian", "funny", 1),           # pehla Statement of the Round
+    ("🎤 Stand-up Star", "funny", 10),     # 10 awards
+    ("⭐ Rising Star", "points", 50),      # 50 points
+    ("🌟 Superstar", "points", 200),       # 200 points
+    ("🚀 Legend", "points", 1000),         # 1000 points
+    ("🍀 Lucky Charm", "sixes", 1),        # dice me pehli baar 6
+    ("🎰 Jackpot King", "sixes", 5),       # dice me 5 baar 6
+    ("🎲 Dice Addict", "dice", 7),         # 7 baar /dicebonus liya
 ]
 
 
@@ -208,6 +235,8 @@ def badges_of(e):
 
 
 def _period_points(e, period):
+    if period == "today":
+        return e.get("dpts", 0) if e.get("dy") == day_id() else 0
     if period == "week":
         return e.get("wpts", 0) if e.get("wk") == week_id() else 0
     if period == "month":
@@ -220,13 +249,14 @@ def _record_game_sync(chat_id, players, scores, title, pstats, winners):
     new_badges = {}
     with _file_lock:
         data = _load_chat(chat_id)
-        wk, mo = week_id(), month_id()
+        wk, mo, dy = week_id(), month_id(), day_id()
         for u, name in players.items():
             e = data.setdefault(str(u), {"name": name})
             for f in STAT_FIELDS:
                 e.setdefault(f, 0)
             e.setdefault("wk", "")
             e.setdefault("mo", "")
+            e.setdefault("dy", "")
             before = set(badges_of(e))
             e["name"] = name
             pts = scores.get(u, 0)
@@ -240,8 +270,11 @@ def _record_game_sync(chat_id, players, scores, title, pstats, winners):
                 e["wk"], e["wpts"] = wk, 0
             if e["mo"] != mo:
                 e["mo"], e["mpts"] = mo, 0
+            if e["dy"] != dy:
+                e["dy"], e["dpts"] = dy, 0
             e["wpts"] += pts
             e["mpts"] += pts
+            e["dpts"] += pts
             nb = [b for b in badges_of(e) if b not in before]
             if nb:
                 new_badges[u] = nb
@@ -256,6 +289,58 @@ async def record_game(chat_id, players, scores, title, pstats, winners):
     except Exception:
         logging.exception("leaderboard save failed")
         return {}
+
+
+# ---- /dicebonus ----
+def _dice_claim_sync(uid):
+    """24 ghante me ek hi baar. Cooldown chal raha ho to bacha hua time (sec) return karta hai, warna claim mark karke 0."""
+    with _file_lock:
+        data = _load_chat(DICE_KEY)
+        now = time.time()
+        left = int(data.get(str(uid), 0) + DICE_COOLDOWN - now)
+        if left > 0:
+            return left
+        data[str(uid)] = now
+        _save_chat(DICE_KEY, data)
+        return 0
+
+
+def _dice_release_sync(uid):
+    """Points add na ho paye to claim wapas le lo, taaki user dobara try kar sake."""
+    with _file_lock:
+        data = _load_chat(DICE_KEY)
+        data.pop(str(uid), None)
+        _save_chat(DICE_KEY, data)
+
+
+def _add_bonus_sync(chat_id, uid, name, pts):
+    """Dice ke points us group me user ke total me jodta hai. Naye badges ki list return karta hai."""
+    with _file_lock:
+        data = _load_chat(chat_id)
+        e = data.setdefault(str(uid), {"name": name})
+        for f in STAT_FIELDS:
+            e.setdefault(f, 0)
+        e.setdefault("wk", "")
+        e.setdefault("mo", "")
+        e.setdefault("dy", "")
+        before = set(badges_of(e))
+        e["name"] = name
+        e["points"] += pts
+        e["dice"] += 1
+        if pts == 6:
+            e["sixes"] += 1
+        wk, mo, dy = week_id(), month_id(), day_id()
+        if e["wk"] != wk:
+            e["wk"], e["wpts"] = wk, 0
+        if e["mo"] != mo:
+            e["mo"], e["mpts"] = mo, 0
+        if e["dy"] != dy:
+            e["dy"], e["dpts"] = dy, 0
+        e["wpts"] += pts
+        e["mpts"] += pts
+        e["dpts"] += pts
+        _save_chat(chat_id, data)
+        return [b for b in badges_of(e) if b not in before]
 
 
 # ---- read helpers ----
@@ -538,8 +623,9 @@ HELP_TEXT = (
     "/join — join the game\n"
     "/cancel — stop the game (starter or admin)\n"
     "/settings — change group settings (admins)\n"
-    "/leaderboard — group leaderboard (all time / week / month)\n"
+    "/leaderboard — group leaderboard (overall / today / this week)\n"
     "/mystats — your personal stats and badges\n"
+    "/dicebonus — roll a dice for free points (once every 24 hours)\n"
     "/topplayers — highest scorers across all groups\n"
     "/topgroup — groups with the most games played\n"
     "/truth, /dare, /td — truth or dare\n"
@@ -904,7 +990,8 @@ async def start_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
             f"Want the rules? Send /help 📖"
         )
         kb = InlineKeyboardMarkup([
-            [InlineKeyboardButton("➕ Add Me To Your Group", url=f"https://t.me/{context.bot.username}?startgroup=true")],
+            [InlineKeyboardButton("➕ Add Me To Your Group", url=f"https://t.me/{context.bot.username}?startgroup=true",
+                                  api_kwargs={"style": "success"})],  # success = green button
             [
                 InlineKeyboardButton("📢 Updates", url="https://t.me/OfficialCodingExpert"),
                 InlineKeyboardButton("💬 Group", url="https://t.me/+b-OqgOZDmyUzODY1"),
@@ -961,28 +1048,42 @@ async def dm_text(update: Update, context: ContextTypes.DEFAULT_TYPE):
 # =====================================================================
 #                        LEADERBOARD & STATS COMMANDS
 # =====================================================================
-PERIOD_TITLES = {"all": "All Time", "week": "This Week", "month": "This Month"}
+PERIOD_TITLES = {"all": "Over All", "today": "Today", "week": "This Week"}
 
 
-def lb_markup():
+def lb_markup(period, page, pages):
+    nav = []
+    if page > 0:
+        nav.append(InlineKeyboardButton("⬅️ Previous", callback_data=f"lb:{period}:{page - 1}"))
+    if page < pages - 1:
+        nav.append(InlineKeyboardButton("Next ➡️", callback_data=f"lb:{period}:{page + 1}"))
+    nav.append(InlineKeyboardButton("🏆 Over All", callback_data="lb:all:0"))
     return InlineKeyboardMarkup([
-        [InlineKeyboardButton("🏆 All time", callback_data="lb:all")],
-        [InlineKeyboardButton("📅 This week", callback_data="lb:week")],
-        [InlineKeyboardButton("🗓 This month", callback_data="lb:month")],
+        nav,
+        [
+            InlineKeyboardButton("📅 Today", callback_data="lb:today:0"),
+            InlineKeyboardButton("🗓 This Week", callback_data="lb:week:0"),
+        ],
     ])
 
 
-def lb_text(rows, period):
-    title = f"🏆 <b>GROUP LEADERBOARD</b>\n🗓 <i>{PERIOD_TITLES[period]}</i>\n{LINE}\n\n"
+def lb_text(rows, period, page=0):
+    pages = max(1, -(-len(rows) // PAGE_SIZE))
+    page = min(max(page, 0), pages - 1)
+    start = page * PAGE_SIZE
+    title = (
+        f"🏆 <b>GROUP LEADERBOARD</b>\n🗓 <i>{PERIOD_TITLES[period]}</i>"
+        + (f"  ·  📄 Page {page + 1}/{pages}" if pages > 1 else "")
+        + f"\n{LINE}\n\n"
+    )
     if not rows:
-        return title + "😴 No points scored in this period yet.\n\nPlay a game with /game!"
+        return title + "😴 No points scored in this period yet.\n\nPlay a game with /game!", page, pages
     lines = [
-        f"{medal(i)} <b>{html.escape(r['name'])}</b>\n"
+        f"{medal(start + i)} <b>{html.escape(r['name'])}</b>\n"
         f"      ⭐ <b>{r['points']}</b> pts  ·  🎮 {gm(r['games'])}"
-        for i, r in enumerate(rows[:25])
+        for i, r in enumerate(rows[start:start + PAGE_SIZE])
     ]
-    extra = f"\n\n…and {len(rows) - 25} more players" if len(rows) > 25 else ""
-    return title + "\n".join(lines) + extra + f"\n\n{LINE}\n👥 Players: <b>{len(rows)}</b>"
+    return title + "\n".join(lines) + f"\n\n{LINE}\n👥 Players: <b>{len(rows)}</b>", page, pages
 
 
 async def leaderboard_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -1002,14 +1103,21 @@ async def leaderboard_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if not rows:
         await update.message.reply_text("No games have been completed in this group yet. Start with /game! 🎮")
         return
-    await update.message.reply_text(lb_text(rows, "all"), parse_mode=ParseMode.HTML, reply_markup=lb_markup())
+    text, page, pages = lb_text(rows, "all", 0)
+    await update.message.reply_text(text, parse_mode=ParseMode.HTML, reply_markup=lb_markup("all", page, pages))
 
 
 async def lb_cb(update: Update, context: ContextTypes.DEFAULT_TYPE):
     q = update.callback_query
-    period = q.data.split(":")[1]
+    parts = q.data.split(":")
+    period = parts[1] if len(parts) > 1 else ""
     if period not in PERIOD_TITLES:
+        await q.answer()
         return
+    try:
+        page = int(parts[2]) if len(parts) > 2 else 0
+    except ValueError:
+        page = 0
     chat = update.effective_chat
     try:
         rows = await asyncio.to_thread(_leaderboard_rows_sync, chat.id, period)
@@ -1017,8 +1125,9 @@ async def lb_cb(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await q.answer("Couldn't load, try again.", show_alert=True)
         return
     await q.answer()
+    text, page, pages = lb_text(rows, period, page)
     try:
-        await q.edit_message_text(lb_text(rows, period), parse_mode=ParseMode.HTML, reply_markup=lb_markup())
+        await q.edit_message_text(text, parse_mode=ParseMode.HTML, reply_markup=lb_markup(period, page, pages))
     except Exception:
         pass  # same content -> telegram 'message is not modified'
 
@@ -1036,14 +1145,24 @@ async def mystats_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if not st:
         await update.message.reply_text("You haven't played any completed game yet. Join one with /game! 🎮")
         return
+    await update.message.reply_text(
+        stats_text(name_of(user), st), parse_mode=ParseMode.HTML, reply_markup=stats_markup(user.id)
+    )
+
+
+def stats_markup(uid):
+    return InlineKeyboardMarkup([[InlineKeyboardButton("🔄 Refresh", callback_data=f"ms:{uid}")]])
+
+
+def stats_text(name, st):
     games_n = max(st["games"], 1)
     win_pct = st["wins"] * 100 / games_n
     acc = st["right"] * 100 / st["asked"] if st["asked"] else 0
     badges = badges_of(st)
     badge_txt = "\n".join(f"   {b}" for b in badges) if badges else "   None yet — keep playing! 💪"
-    await update.message.reply_text(
+    return (
         f"📊 <b>PLAYER STATS</b>\n"
-        f"👤 <b>{html.escape(name_of(user))}</b>\n"
+        f"👤 <b>{html.escape(name)}</b>\n"
         f"{LINE}\n"
         f"⭐ Total Points: <b>{st['points']}</b>\n"
         f"🎮 Games Played: <b>{st['games']}</b>\n"
@@ -1058,12 +1177,54 @@ async def mystats_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
         f"🦊 Fooled The Target: <b>{st['fooled']}</b>\n"
         f"😂 Statement Awards: <b>{st['funny']}</b>\n"
         f"{LINE}\n"
-        f"🏅 <b>Badges</b>\n{badge_txt}",
-        parse_mode=ParseMode.HTML,
+        f"🏅 <b>Badges ({len(badges)}/{len(BADGES)})</b>\n{badge_txt}"
     )
 
 
-PAGE_SIZE = 15
+async def mystats_cb(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    q = update.callback_query
+    try:
+        owner = int(q.data.split(":")[1])
+    except (ValueError, IndexError):
+        await q.answer()
+        return
+    if q.from_user.id != owner:
+        await q.answer("This is not your stats card. Send /mystats to get yours! 📊", show_alert=True)
+        return
+    if on_cooldown(owner, "statsr", 3):
+        await q.answer("Wait a moment… ⏳")
+        return
+    await q.answer("🔄 Refreshing…")
+    for frame in ("▰▱▱▱▱▱▱▱▱▱", "▰▰▰▰▱▱▱▱▱▱", "▰▰▰▰▰▰▰▱▱▱", "▰▰▰▰▰▰▰▰▰▰"):   # loading animation
+        try:
+            await q.edit_message_text(
+                f"🔄 <b>Refreshing your stats…</b>\n\n<code>{frame}</code>", parse_mode=ParseMode.HTML
+            )
+        except Exception:
+            pass
+        await asyncio.sleep(0.4)
+    try:
+        st = await asyncio.to_thread(_user_stats_sync, owner)
+    except Exception:
+        logging.exception("mystats refresh failed")
+        st = None
+    if not st:
+        try:
+            await q.edit_message_text(
+                "⚠️ Couldn't refresh right now. Try again!", reply_markup=stats_markup(owner)
+            )
+        except Exception:
+            pass
+        return
+    try:
+        await q.edit_message_text(
+            stats_text(name_of(q.from_user), st), parse_mode=ParseMode.HTML, reply_markup=stats_markup(owner)
+        )
+    except Exception:
+        pass
+
+
+PAGE_SIZE = 10
 
 
 def page_markup(prefix, page, pages):
@@ -1174,6 +1335,51 @@ async def topgroup_cb(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await q.edit_message_text(text, parse_mode=ParseMode.HTML, reply_markup=page_markup("tg", page, pages))
     except Exception:
         pass
+
+
+async def dicebonus_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    chat = update.effective_chat
+    user = update.effective_user
+    if chat.type == "private":
+        await update.message.reply_text("🎲 Free points are given inside groups. Send /dicebonus in your group!")
+        return
+    if on_cooldown(user.id, "dice", 3):
+        return
+    try:
+        left = await asyncio.to_thread(_dice_claim_sync, user.id)
+    except Exception:
+        logging.exception("dice claim failed")
+        await update.message.reply_text("⚠️ Couldn't check your bonus right now, please try again later.")
+        return
+    if left > 0:
+        await update.message.reply_text(
+            f"⏳ You already took your free points!\nCome back in <b>{left // 3600}h {(left % 3600) // 60}m</b> 🎲",
+            parse_mode=ParseMode.HTML,
+        )
+        return
+    await touch_group(chat)
+    msg = await update.message.reply_dice(emoji="🎲")
+    value = msg.dice.value
+    await asyncio.sleep(4)   # dice ka animation khatam hone do
+    try:
+        new_badges = await asyncio.to_thread(_add_bonus_sync, chat.id, user.id, name_of(user), value)
+    except Exception:
+        logging.exception("dice bonus failed")
+        try:
+            await asyncio.to_thread(_dice_release_sync, user.id)
+        except Exception:
+            pass
+        await update.message.reply_text("⚠️ Couldn't add your points. Please try again!")
+        return
+    text = (
+        f"🎁 <b>FREE POINTS</b>\n{LINE}\n"
+        f"🎲 {mention(user.id, name_of(user))} rolled a <b>{value}</b>!\n"
+        f"⭐ <b>+{value} points</b> added to your score\n"
+        f"⏳ Next free roll in 24 hours"
+    )
+    if new_badges:
+        text += f"\n\n🏅 New badge: {', '.join(new_badges)}"
+    await update.message.reply_text(text, parse_mode=ParseMode.HTML)
 
 
 # =====================================================================
@@ -1857,6 +2063,7 @@ async def post_init(app):
         BotCommand("join", "Join the running game"),
         BotCommand("leaderboard", "Group leaderboard"),
         BotCommand("mystats", "Your stats and badges"),
+        BotCommand("dicebonus", "Free points - roll the dice (once in 24h)"),
         BotCommand("topplayers", "Highest scorers across all groups"),
         BotCommand("topgroup", "Groups with the most games"),
         BotCommand("settings", "Group settings (admins)"),
@@ -1883,7 +2090,7 @@ def main():
         ("cancel", cancel_cmd), ("leaderboard", leaderboard_cmd), ("mystats", mystats_cmd),
         ("topplayers", topplayers_cmd), ("topgroup", topgroup_cmd), ("settings", settings_cmd),
         ("truth", truth_cmd), ("dare", dare_cmd), ("td", td_cmd), ("wyr", wyr_cmd), ("rate", rate_cmd),
-        ("admin", admin_cmd), ("broadcast", broadcast_cmd),
+        ("admin", admin_cmd), ("broadcast", broadcast_cmd), ("dicebonus", dicebonus_cmd),
     ]:
         app.add_handler(CommandHandler(name, fn))
     app.add_handler(CallbackQueryHandler(guess_cb, pattern=r"^gs:"))
@@ -1893,6 +2100,7 @@ def main():
     app.add_handler(CallbackQueryHandler(help_cb, pattern=r"^howto$"))
     app.add_handler(CallbackQueryHandler(admin_cb, pattern=r"^ad:"))
     app.add_handler(CallbackQueryHandler(lb_cb, pattern=r"^lb:"))
+    app.add_handler(CallbackQueryHandler(mystats_cb, pattern=r"^ms:"))
     app.add_handler(CallbackQueryHandler(set_cb, pattern=r"^set:"))
     app.add_handler(CallbackQueryHandler(td_cb, pattern=r"^td:"))
     app.add_handler(CallbackQueryHandler(again_cb, pattern=r"^again$"))
