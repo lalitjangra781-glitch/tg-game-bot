@@ -227,6 +227,35 @@ BADGES = [
     ("🍀 Lucky Charm", "sixes", 1),        # dice me pehli baar 6
     ("🎰 Jackpot King", "sixes", 5),       # dice me 5 baar 6
     ("🎲 Dice Addict", "dice", 7),         # 7 baar /dicebonus liya
+    # ---- aur naye badges ----
+    ("🧓 Old Timer", "games", 50),          # 50 games
+    ("🏛 Hall of Famer", "games", 100),     # 100 games
+    ("🌍 Marathoner", "games", 200),        # 200 games
+    ("👑 Dynasty", "wins", 15),             # 15 jeet
+    ("🦁 Alpha", "wins", 30),               # 30 jeet
+    ("🐉 Unbeatable", "wins", 75),          # 75 jeet
+    ("🎯 Bullseye", "right", 5),            # 5 sahi guess
+    ("🧐 Keen Eye", "right", 15),           # 15 sahi guess
+    ("🛰 Oracle", "right", 250),            # 250 sahi guess
+    ("⚡ Lightning Mind", "right", 500),    # 500 sahi guess
+    ("🗣 Brave Guesser", "asked", 30),      # 30 guess try kiye
+    ("📣 Guess Machine", "asked", 100),     # 100 guess
+    ("🎙 Guess Master", "asked", 300),      # 300 guess
+    ("🔱 Perfectionist", "perfect", 25),    # 25 perfect rounds
+    ("🌠 Untouchable", "perfect", 50),      # 50 perfect rounds
+    ("🦊 Cunning Fox", "fooled", 5),        # 5 baar chakma
+    ("🕶 Phantom", "fooled", 100),          # 100 baar chakma
+    ("🎩 Illusionist", "fooled", 200),      # 200 baar chakma
+    ("😂 Meme Lord", "funny", 5),           # 5 awards
+    ("🎬 Entertainer", "funny", 25),        # 25 awards
+    ("🎪 Joke Legend", "funny", 50),        # 50 awards
+    ("✨ Beginner's Luck", "points", 10),   # 10 points
+    ("💫 Climber", "points", 100),          # 100 points
+    ("💰 High Roller", "points", 500),      # 500 points
+    ("💎 Diamond", "points", 2500),         # 2500 points
+    ("🌌 Immortal", "points", 5000),        # 5000 points
+    ("🎲 Roll Rookie", "dice", 1),          # pehla /dicebonus
+    ("🌈 Dice Master", "dice", 15),         # 15 baar /dicebonus
 ]
 
 
@@ -520,9 +549,9 @@ T = {
         "cancel_denied": "Sirf game starter ya admin cancel kar sakta hai.",
         "truth_head": "🤔 <b>TRUTH</b> for {name}:\n\n{q}\n\nSach sach batana! 😏",
         "dare_head": "🔥 <b>DARE</b> for {name}:\n\n{q}\n\nHimmat hai to karke dikhao! 💪",
-        "td_prompt": "Truth ya Dare? Chun lo 👇",
         "wyr_q": "🤔 Aap kya choose karoge?",
-        "rate": "⭐ {name} ka <b>{thing}</b> rating: <b>{score}/10</b>\n{comment}",
+        "rate_wait": "🔮 {name} ki rating nikal raha hoon…",
+        "rate": "🎰 <b>RATING CARD</b>\n👤 {name}\n{line}\n{lines}\n{line}\n🏆 <b>Overall: {avg}/10</b>\n🏷 <b>{title}</b>\n💬 {comment}",
     },
     "en": {
         "lobby": "🎮 <b>Guess The Statement</b> is starting!\n\nSend /join to play. Time: {join} seconds.\nMinimum {minp} players needed.\n\nEvery player becomes the target once, so everyone gets a turn! 🔥",
@@ -574,9 +603,9 @@ T = {
         "cancel_denied": "Only the game starter or an admin can cancel.",
         "truth_head": "🤔 <b>TRUTH</b> for {name}:\n\n{q}\n\nBe honest! 😏",
         "dare_head": "🔥 <b>DARE</b> for {name}:\n\n{q}\n\nShow some courage! 💪",
-        "td_prompt": "Truth or Dare? Pick one 👇",
         "wyr_q": "🤔 Would you rather...?",
-        "rate": "⭐ {name}'s <b>{thing}</b> rating: <b>{score}/10</b>\n{comment}",
+        "rate_wait": "🔮 Calculating {name}'s rating…",
+        "rate": "🎰 <b>RATING CARD</b>\n👤 {name}\n{line}\n{lines}\n{line}\n🏆 <b>Overall: {avg}/10</b>\n🏷 <b>{title}</b>\n💬 {comment}",
     },
 }
 
@@ -628,7 +657,7 @@ HELP_TEXT = (
     "/dicebonus — roll a dice for free points (once every 24 hours)\n"
     "/topplayers — highest scorers across all groups\n"
     "/topgroup — groups with the most games played\n"
-    "/truth, /dare, /td — truth or dare\n"
+    "/truth, /dare — truth or dare\n"
     "/wyr — would you rather poll\n"
     "/rate — rate yourself (or reply to someone to rate them)\n"
     "/help — show this message"
@@ -677,6 +706,50 @@ TRUTHS = {
         "Aap kis baat pe sabse zyada overthink karte ho?",
         "Kaun si ek cheez aap apni life se hata dena chahte ho?",
         "Aapne aaj tak ka sabse mehnga kharcha kis par kiya?",
+        "Aapne kabhi kisi dost ka secret kisi aur ko bataya hai? Kiska?",
+        "Aapki life ka sabse bada 'kaash' kya hai?",
+        "Aapne kabhi kisi ko bina wajah ignore kiya hai? Kyun?",
+        "Aapki gallery me sabse zyada kis cheez ki photos hain?",
+        "Agar ek din ke liye kisi aur ki life jee sakte to kiski jeete?",
+        "Aapne last time kisse sorry bola tha aur kyun?",
+        "Aapka sabse bada talent kya hai jo kisi ko nahi pata?",
+        "Kabhi kisi ko impress karne ke liye jhooth bola hai? Kya bola tha?",
+        "Aapko kaun si baat sunke sabse zyada gussa aata hai?",
+        "Kabhi kisi ka pen ya charger lekar wapas nahi diya? Kiska?",
+        "Aap kis cheez ke bina ek din bhi nahi reh sakte?",
+        "Aapko kisi ne kaun si sabse bekar nickname di thi?",
+        "Aapne kaun si movie dekhke roya tha?",
+        "Aapne kabhi shaadi me bina bulaye khana khaya hai?",
+        "Aapki sabse bekar haircut kaun si thi?",
+        "Teacher ya boss se kabhi kaun sa sabse bada bahana banaya hai?",
+        "Bachpan me aap kis hero ya heroine jaisa banna chahte the?",
+        "Aapka sabse bada phone addiction kya hai: reels, games ya chat?",
+        "Kabhi kisi ko galti se galat message bheja hai? Kya tha?",
+        "Aapne apni sabse badi galti se kya seekha?",
+        "Raat ko akele aap kis cheez se darte ho?",
+        "Is group me kaun sabse natkhat lekin pyara hai?",
+        "Kabhi kisi ko dekh ke rasta badal diya hai? Kyun?",
+        "Kya aap ek hafte ke liye phone chhod sakte ho? Sach batao!",
+        "Aapke dost aapko sabse zyada kis baat pe tease karte hain?",
+        "Aap kaunsi cheez baar-baar dekhna pasand karte ho (show, reel ya movie)?",
+        "Kabhi khana jalaya ya bigada hai? Kya bana rahe the?",
+        "Aap kis baat pe sabse zyada hanste ho jo doosron ko funny nahi lagti?",
+        "Kabhi galat number pe call ya message kiya hai? Kya hua tha?",
+        "Aapki kaun si cheez hai jo aap kisi ke saath share nahi karte?",
+        "Aap khud ko kis cheez me sabse kamzor maante ho?",
+        "Agar aapko 1 crore mile to pehla kharcha kis par karoge?",
+        "Kabhi kisi ka birthday bhool ke baad me jhooth bola hai?",
+        "Aap friend group me kaunsa role nibhate ho: funny, chup ya gyaani?",
+        "Kabhi mirror ke saamne acting ya dance kiya hai?",
+        "Aapko kaun si purani yaad sabse zyada hasati hai?",
+        "Aapne aaj tak ki sabse overpriced cheez kaun si kharidi hai?",
+        "Kabhi exam me kuch aisa likha jo sirf aap hi samajh sake?",
+        "Aapki sabse badi quality aur sabse badi kamzori kya hai?",
+        "Kabhi 'main busy hoon' bolke ghar baithe kuch nahi kiya hai?",
+        "Aaj aapne sabse chhota jhooth kaun sa bola hai?",
+        "Aapko sabse bewakoof cheez se kab darr laga tha?",
+        "Aapka sabse bekaar talent kaun sa hai?",
+        "Aapka favourite teacher kaun tha aur kyun?",
     ],
     "en": [
         "What's the most embarrassing moment of your life?",
@@ -713,6 +786,50 @@ TRUTHS = {
         "What was the best day of your life?",
         "Who in this group do you love teasing the most?",
         "What's the weirdest food combination you enjoy?",
+        "Have you ever told someone else a friend's secret? Whose?",
+        "What's the biggest 'I wish I had' of your life?",
+        "Have you ever ignored someone for no reason? Why?",
+        "What do you have the most photos of in your gallery?",
+        "If you could live one day as anyone else, who would it be?",
+        "Who did you last say sorry to, and why?",
+        "What's a hidden talent nobody knows about?",
+        "Have you ever lied to impress someone? What was it?",
+        "What makes you angriest when you hear it?",
+        "Have you ever borrowed a pen or charger and never returned it? From whom?",
+        "What's one thing you can't live without for even a day?",
+        "What's the worst nickname someone gave you?",
+        "Which movie made you cry the most?",
+        "Have you ever eaten at a wedding without being invited?",
+        "What's your worst haircut ever?",
+        "What's the best excuse you've ever made to a teacher or boss?",
+        "Which actor did you want to be like when you were a kid?",
+        "What's your biggest phone addiction: reels, games or chats?",
+        "Have you ever sent a message to the wrong person? What was it?",
+        "What did you learn from your biggest mistake?",
+        "What scares you the most when you're alone at night?",
+        "Who in this group is the naughtiest but cutest?",
+        "Have you ever changed your route to avoid someone? Why?",
+        "Could you stay away from your phone for a week? Be honest!",
+        "What do your friends tease you about the most?",
+        "What do you love watching again and again (show, reel, movie)?",
+        "Have you ever burned or ruined food? What were you cooking?",
+        "What do you laugh at that nobody else finds funny?",
+        "Have you ever called or texted a wrong number? What happened?",
+        "What's one thing you never share with anyone?",
+        "What do you think is your weakest point?",
+        "If you got 1 crore, what's the first thing you'd buy?",
+        "Have you ever forgotten someone's birthday and lied about it?",
+        "Which role do you play in a friend group: the funny one, the silent one or the wise one?",
+        "Have you ever acted or danced in front of the mirror?",
+        "Which old memory makes you laugh the most?",
+        "What's the most overpriced thing you've ever bought?",
+        "Have you ever written something in an exam that only you could understand?",
+        "What's your biggest strength and your biggest weakness?",
+        "Have you ever said you were busy when you were just sitting at home?",
+        "What's the smallest lie you told today?",
+        "What's the silliest thing you've ever been scared of?",
+        "What's your most useless skill?",
+        "Who was your favourite teacher and why?",
     ],
 }
 
@@ -751,6 +868,51 @@ DARES = {
         "Group ke kisi member ko 'Player of the Day' award do aur reason batao. 🏆",
         "Voice note me 'Main hoon don!' filmy style me bolo. 😎",
         "Apne naam ka ek funny rap 2 line me banake bhejo. 🎤",
+        "Apne last 5 emojis se ek chhoti si kahani banao.",
+        "Group me 'Mujhe maaf karo' ko 3 alag styles me likho.",
+        "Kisi ek member ke liye chhota sa gaana ya jingle banao aur voice note bhejo.",
+        "Agle 5 minute har message me kisi movie ka naam use karo.",
+        "Apna current wallpaper group me bhejo (agar share karne layak ho).",
+        "Group ke kisi member ko 3 emojis me describe karo.",
+        "Apna sabse purana saved meme group me bhejo.",
+        "30 second me jitne jaanwaron ki awaaz nikaal sako, voice note me nikaalo.",
+        "Apna naam ulta likho aur group ko padhne ko bolo.",
+        "Ek tongue twister likho aur dekho group me kaun sabse tez bolta hai.",
+        "Agle 3 messages sirf shayari ya rhyme me bhejo.",
+        "Apne favourite khane ka review news anchor ki tarah voice note me do.",
+        "Kisi member ko tag karke ek compliment aur ek insult-free roast do.",
+        "Apni 'filmy entry' ka description likho.",
+        "Apni life ke baare me ek funny 'Breaking News' banao.",
+        "Agle 10 minute tak group ke har message pe ek emoji reaction do.",
+        "Apne favourite gaane ki 2 line gaao (voice note).",
+        "Kisi member ke naam ka funny acronym banao.",
+        "Apna dream vacation 5 emojis me describe karo.",
+        "Group ke kisi member ki 'superhero' identity banao: naam aur power.",
+        "'Namaste doston!' ko 3 emotions me bolo: khush, gussa aur rota hua (voice note).",
+        "Aaj ka apna mood ek meme ya GIF se batao.",
+        "Agle 5 minute har sentence ke end me 'ji' lagao.",
+        "Group me ek quiz question poochho aur dekho kaun sabse pehle jawab deta hai.",
+        "Apne naam ke pehle letter se shuru hone wale 5 shabd jitna jaldi ho sake likho.",
+        "Group ki sabse funny baat jo aaj tak hui, ek line me likho.",
+        "Group me 'Boss mode on' likho aur agle 5 minute boss ki tarah baat karo.",
+        "Kisi member ko tag karke usse ek dare do.",
+        "Apni sabse achi (clean) pick-up line group me sunao.",
+        "Ek horror kahani sirf 2 line me likho.",
+        "Group ke liye ek motivational quote filmy style me likho.",
+        "Apni subah ki routine 3 emojis me batao.",
+        "Kisi member ke style me group me 'Good night' likho.",
+        "Apne phone ki battery % batao aur uska funny reason likho.",
+        "Apne favourite movie ka dialogue kisi dost ke naam ke saath badal ke likho.",
+        "3 line ka 'thank you' speech do jaise award jeet liya ho.",
+        "Ek riddle banao jiska jawab 'phone' ho.",
+        "Apne bachpan ki sabse funny yaad group me likho.",
+        "Group me sabse pehle 'Hello' likhne wale ko 'Hero of the Day' bolo.",
+        "Agle 3 minute sabko 'Sir' ya 'Madam' lagake bulao.",
+        "Kisi member ko 'Employee of the Month' award do aur reason batao.",
+        "Apna sabse purana song jo aapne suna ho uska naam batao.",
+        "Group me ek funny 'Wanted' poster ka description likho (kisi dost ka).",
+        "5 second me apni sabse acchi smile wali photo ya selfie bhejo.",
+        "Aaj ki date ko ek filmy dialogue ke saath likho.",
     ],
     "en": [
         "Send your funniest voice note to the group. 🎤",
@@ -786,6 +948,51 @@ DARES = {
         "Give a group member the 'Player of the Day' award and explain why. 🏆",
         "Say 'I am the boss!' like a movie hero in a voice note. 😎",
         "Make up a funny 2-line rap about your name. 🎤",
+        "Make up a tiny story using your last 5 emojis.",
+        "Write 'Please forgive me' in 3 different styles.",
+        "Make up a short jingle for one member and send it as a voice note.",
+        "Use a movie name in every message for the next 5 minutes.",
+        "Send your current wallpaper to the group (if it's shareable).",
+        "Describe a group member using only 3 emojis.",
+        "Send the oldest meme saved on your phone.",
+        "Make as many animal sounds as you can in 30 seconds (voice note).",
+        "Write your name backwards and ask the group to read it out.",
+        "Write a tongue twister and see who in the group says it fastest.",
+        "Send your next 3 messages as poetry or rhymes.",
+        "Review your favourite food like a news anchor (voice note).",
+        "Tag someone and give them one compliment and one insult-free roast.",
+        "Describe your 'movie hero entry' in a few lines.",
+        "Write a funny 'Breaking News' headline about your life.",
+        "React with an emoji to every group message for the next 10 minutes.",
+        "Sing two lines of your favourite song (voice note).",
+        "Make a funny acronym out of a member's name.",
+        "Describe your dream vacation using 5 emojis.",
+        "Create a superhero identity for a member: name and power.",
+        "Say 'Hello friends!' in 3 moods: happy, angry and crying (voice note).",
+        "Show your mood today with a meme or GIF.",
+        "End every sentence with 'sir' for the next 5 minutes.",
+        "Ask the group a quiz question and see who answers first.",
+        "Write 5 words that start with the first letter of your name as fast as you can.",
+        "Write the funniest thing that ever happened in this group in one line.",
+        "Type 'Boss mode on' and talk like a boss for the next 5 minutes.",
+        "Tag a member and give them a dare.",
+        "Share your best (clean) pick-up line with the group.",
+        "Write a horror story in just 2 lines.",
+        "Write a motivational quote in a dramatic movie style.",
+        "Describe your morning routine using 3 emojis.",
+        "Write 'Good night' in the style of another member.",
+        "Tell the group your phone battery % and a funny reason for it.",
+        "Rewrite your favourite movie dialogue with a friend's name in it.",
+        "Give a 3-line 'thank you' speech as if you just won an award.",
+        "Make up a riddle whose answer is 'phone'.",
+        "Share the funniest memory from your childhood.",
+        "Call the first person who types 'Hello' the 'Hero of the Day'.",
+        "Address everyone as 'Sir' or 'Madam' for the next 3 minutes.",
+        "Give a member the 'Employee of the Month' award and explain why.",
+        "Name the oldest song you remember listening to.",
+        "Write a funny 'WANTED' poster description for a friend.",
+        "Send your best smiling selfie within 5 seconds.",
+        "Write today's date along with a filmy dialogue.",
     ],
 }
 
@@ -816,6 +1023,46 @@ WYR = {
         ("Hamesha rhymes me bolna", "Hamesha whisper me bolna"),
         ("Superhero banna", "Bahut bada director banna"),
         ("Subah jaldi uthna", "Raat bhar jagna"),
+        ("Hamesha 1 ghanta jaldi uthna", "Hamesha 1 ghanta late sona"),
+        ("Bina AC ke garmi me rehna", "Bina heater ke sardi me rehna"),
+        ("Har din same khana khana", "Har din alag par bekar khana"),
+        ("Kabhi galti na karna", "Kabhi bimar na padna"),
+        ("Sirf gaane sun pana", "Sirf movies dekh pana"),
+        ("1 lakh abhi lena", "50% chance me 5 lakh milna"),
+        ("Hamesha train me safar", "Hamesha flight me safar"),
+        ("Har kisi ka naam yaad rakhna", "Har joke ka punchline yaad rakhna"),
+        ("Kabhi line me khade na hona", "Kabhi traffic me na phasna"),
+        ("Phone hamesha 100% charged", "Internet hamesha super fast"),
+        ("Roz masala chai", "Roz cold coffee"),
+        ("Ek din ke liye raja banna", "Ek din ke liye filmy hero banna"),
+        ("Ek hafte bina phone ke jungle me", "Ek din bina khane ke ghar par"),
+        ("Hamesha sahi time pe pahunchna", "Hamesha sahi jawab dena"),
+        ("Past ki ek galti theek karna", "Future ki ek baat jaan lena"),
+        ("Sabko bina bole samajh jana", "Sabko bolke samjha pana"),
+        ("Hamesha mithaai khana", "Hamesha chaat khana"),
+        ("Roz subah dance karna", "Roz raat ko gaana gaana"),
+        ("Sirf ek bhasha me baat karna", "Roz nayi bhasha ke 5 shabd seekhna"),
+        ("Ghar se door bade shehar me rehna", "Chhote shehar me family ke paas rehna"),
+        ("Bina sabun ke nahana", "Bina brush ke daant saaf karna"),
+        ("Hamesha sabse aage baithna", "Hamesha sabse peeche baithna"),
+        ("Duniya ka sabse bada mall", "Duniya ki sabse badi library"),
+        ("Time ko rok pana", "Time ko tez kar pana"),
+        ("Har raat 12 ghante sona", "Sirf 4 ghante sona par fresh rehna"),
+        ("Apni photo sabse acchi aana", "Apni awaaz sabse achi hona"),
+        ("Hamesha khud khana banana", "Hamesha bahar ka khana khana"),
+        ("Ek din ke liye gayab hona", "Ek din ke liye sabki baat sun lena"),
+        ("Free movie tickets for life", "Free pizza for life"),
+        ("Bike par lamba safar", "Car me lamba safar"),
+        ("Sirf subah ke kaam karna", "Sirf raat ke kaam karna"),
+        ("Hamesha hasi aana", "Hamesha neend aana"),
+        ("Phone ki screen toot jana", "Phone ki battery bahut jaldi khatam hona"),
+        ("Group me sabse funny hona", "Group me sabse smart hona"),
+        ("Hamesha mausam barish ka", "Hamesha mausam suhana"),
+        ("Dost ka secret rakhna", "Dost ko sach batana"),
+        ("Bahut tez daudna", "Bahut oonchi kudna"),
+        ("Sabke saamne gaana gaana", "Sabke saamne naachna"),
+        ("Hamesha sabki help karna", "Hamesha apna kaam pehle karna"),
+        ("Bachpan me wapas jana", "Seedha budhape me jana"),
     ],
     "en": [
         ("Always tell the truth", "Always lie"),
@@ -843,12 +1090,70 @@ WYR = {
         ("Speak only in rhymes", "Speak only in whispers"),
         ("Be a superhero", "Be a famous movie director"),
         ("Wake up very early every day", "Stay up all night every day"),
+        ("Wake up 1 hour early every day", "Sleep 1 hour late every day"),
+        ("Live without AC in summer", "Live without a heater in winter"),
+        ("Eat the same food every day", "Eat a different but bad meal every day"),
+        ("Never make a mistake", "Never fall sick"),
+        ("Only be able to listen to songs", "Only be able to watch movies"),
+        ("Get 1 lakh right now", "Have a 50% chance to get 5 lakh"),
+        ("Travel only by train", "Travel only by flight"),
+        ("Remember everyone's name", "Remember every joke's punchline"),
+        ("Never stand in a queue", "Never get stuck in traffic"),
+        ("Have a phone that's always 100% charged", "Have super fast internet always"),
+        ("Drink masala chai every day", "Drink cold coffee every day"),
+        ("Be a king for a day", "Be a movie hero for a day"),
+        ("Spend a week in a jungle without a phone", "Spend a day at home without food"),
+        ("Always reach on time", "Always give the right answer"),
+        ("Fix one mistake from your past", "Know one thing about your future"),
+        ("Understand everyone without words", "Explain anything perfectly in words"),
+        ("Eat only sweets forever", "Eat only chaat forever"),
+        ("Dance every morning", "Sing every night"),
+        ("Speak only one language", "Learn 5 words of a new language every day"),
+        ("Live in a big city far from home", "Live in a small town near your family"),
+        ("Take a bath without soap", "Brush without a toothbrush"),
+        ("Always sit in the front row", "Always sit in the last row"),
+        ("The biggest mall in the world", "The biggest library in the world"),
+        ("Be able to pause time", "Be able to speed up time"),
+        ("Sleep 12 hours every night", "Sleep only 4 hours but feel fresh"),
+        ("Always look great in photos", "Always sound great when you sing"),
+        ("Always cook for yourself", "Always eat outside"),
+        ("Disappear for a day", "Hear everyone's thoughts for a day"),
+        ("Free movie tickets for life", "Free pizza for life"),
+        ("Take a long ride on a bike", "Take a long ride in a car"),
+        ("Do all your work in the morning", "Do all your work at night"),
+        ("Always feel like laughing", "Always feel sleepy"),
+        ("Have your phone screen crack", "Have your phone battery die very fast"),
+        ("Be the funniest in the group", "Be the smartest in the group"),
+        ("Have rainy weather forever", "Have pleasant weather forever"),
+        ("Keep a friend's secret", "Tell a friend the truth"),
+        ("Run very fast", "Jump very high"),
+        ("Sing in front of everyone", "Dance in front of everyone"),
+        ("Always help everyone", "Always finish your own work first"),
+        ("Go back to your childhood", "Jump straight to old age"),
     ],
 }
 
 RATE_THINGS = {
-    "hi": ["Swag", "Dimaag", "Attitude", "Dosti", "Style", "Humor", "Gaming skills", "Khaane ka shauk", "Neend", "Selfie game", "Overthinking"],
-    "en": ["Swag", "Brain power", "Attitude", "Friendship", "Style", "Humor", "Gaming skills", "Love for food", "Sleeping skills", "Selfie game", "Overthinking"],
+    "hi": ["🔥 Swag", "🧠 Dimaag", "😎 Attitude", "🤝 Dosti", "👗 Style", "😂 Humor", "🎮 Gaming skills",
+           "🍔 Khaane ka shauk", "😴 Neend", "🤳 Selfie game", "🌀 Overthinking", "💃 Dance skills",
+           "🎤 Singing", "📱 Phone addiction", "⏰ Punctuality", "🧘 Chill level"],
+    "en": ["🔥 Swag", "🧠 Brain power", "😎 Attitude", "🤝 Friendship", "👗 Style", "😂 Humor", "🎮 Gaming skills",
+           "🍔 Love for food", "😴 Sleeping skills", "🤳 Selfie game", "🌀 Overthinking", "💃 Dance skills",
+           "🎤 Singing", "📱 Phone addiction", "⏰ Punctuality", "🧘 Chill level"],
+}
+RATE_TITLES = {
+    "hi": [
+        ["Chhota Packet", "Newbie Warrior", "Abhi Seekh Raha Hai"],
+        ["Chalta Phirta Banda", "Timepass Champion", "Average Joe"],
+        ["Mast Mauli", "Chhupa Rustam", "Rangbaaz Player"],
+        ["Legend Of The Group", "Full Power Hero", "Boss Level Insaan"],
+    ],
+    "en": [
+        ["Rookie Mode", "Work In Progress", "Beginner Vibes"],
+        ["Certified Average", "Chill Citizen", "Solid Mid"],
+        ["Hidden Gem", "Main Character", "Smooth Operator"],
+        ["Group Legend", "Absolute Boss", "Top-Tier Icon"],
+    ],
 }
 RATE_COMMENTS = {
     "hi": [
@@ -971,8 +1276,27 @@ async def help_cb(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await context.bot.send_message(update.effective_chat.id, HELP_TEXT, parse_mode=ParseMode.HTML)
 
 
+GROUP_INTRO = (
+    "🎯 <b>Guess The Statement</b>\n"
+    "━━━━━━━━━━━━━━━━\n"
+    "A fun group game where friends write <b>anonymous statements</b> about one player, "
+    "and that player has to guess who wrote what!\n\n"
+    "👥 Minimum 3 players\n"
+    "🎯 Everyone becomes the target once\n"
+    "❤️ Vote the best statement of every round\n"
+    "🏆 Points, badges and leaderboards\n\n"
+    "Tap <b>Play Game</b> below or send /game to start!\n"
+    "Need the rules? Send /help 📖"
+)
+
+
 async def start_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if update.effective_chat.type != "private":
+        if update.effective_chat.type in ("group", "supergroup") and not on_cooldown(update.effective_user.id, "gstart", 10):
+            await update.message.reply_text(
+                GROUP_INTRO, parse_mode=ParseMode.HTML,
+                reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton("▶️ Play Game", callback_data="again")]]),
+            )
         return
     user = update.effective_user
     payload = context.args[0] if context.args else ""
@@ -1052,27 +1376,28 @@ PERIOD_TITLES = {"all": "Over All", "today": "Today", "week": "This Week"}
 
 
 def lb_markup(period, page, pages):
+    rows = [[
+        InlineKeyboardButton("🏆 Over All", callback_data="lb:all:0"),
+        InlineKeyboardButton("📅 Today", callback_data="lb:today:0"),
+        InlineKeyboardButton("🗓 This Week", callback_data="lb:week:0"),
+    ]]
     nav = []
     if page > 0:
         nav.append(InlineKeyboardButton("⬅️ Previous", callback_data=f"lb:{period}:{page - 1}"))
     if page < pages - 1:
         nav.append(InlineKeyboardButton("Next ➡️", callback_data=f"lb:{period}:{page + 1}"))
-    nav.append(InlineKeyboardButton("🏆 Over All", callback_data="lb:all:0"))
-    return InlineKeyboardMarkup([
-        nav,
-        [
-            InlineKeyboardButton("📅 Today", callback_data="lb:today:0"),
-            InlineKeyboardButton("🗓 This Week", callback_data="lb:week:0"),
-        ],
-    ])
+    if nav:
+        rows.append(nav)
+    return InlineKeyboardMarkup(rows)
 
 
-def lb_text(rows, period, page=0):
+def lb_text(rows, period, page=0, group_name=None):
     pages = max(1, -(-len(rows) // PAGE_SIZE))
     page = min(max(page, 0), pages - 1)
     start = page * PAGE_SIZE
+    gname = f"{html.escape(group_name.upper())} " if group_name else ""
     title = (
-        f"🏆 <b>GROUP LEADERBOARD</b>\n🗓 <i>{PERIOD_TITLES[period]}</i>"
+        f"🏆 <b>{gname}GROUP LEADERBOARD</b>\n🗓 <i>{PERIOD_TITLES[period]}</i>"
         + (f"  ·  📄 Page {page + 1}/{pages}" if pages > 1 else "")
         + f"\n{LINE}\n\n"
     )
@@ -1103,7 +1428,7 @@ async def leaderboard_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if not rows:
         await update.message.reply_text("No games have been completed in this group yet. Start with /game! 🎮")
         return
-    text, page, pages = lb_text(rows, "all", 0)
+    text, page, pages = lb_text(rows, "all", 0, chat.title)
     await update.message.reply_text(text, parse_mode=ParseMode.HTML, reply_markup=lb_markup("all", page, pages))
 
 
@@ -1125,7 +1450,7 @@ async def lb_cb(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await q.answer("Couldn't load, try again.", show_alert=True)
         return
     await q.answer()
-    text, page, pages = lb_text(rows, period, page)
+    text, page, pages = lb_text(rows, period, page, chat.title)
     try:
         await q.edit_message_text(text, parse_mode=ParseMode.HTML, reply_markup=lb_markup(period, page, pages))
     except Exception:
@@ -1159,7 +1484,7 @@ def stats_text(name, st):
     win_pct = st["wins"] * 100 / games_n
     acc = st["right"] * 100 / st["asked"] if st["asked"] else 0
     badges = badges_of(st)
-    badge_txt = "\n".join(f"   {b}" for b in badges) if badges else "   None yet — keep playing! 💪"
+    badge_txt = "\n".join(badges) if badges else "None yet — keep playing! 💪"
     return (
         f"📊 <b>PLAYER STATS</b>\n"
         f"👤 <b>{html.escape(name)}</b>\n"
@@ -1177,7 +1502,7 @@ def stats_text(name, st):
         f"🦊 Fooled The Target: <b>{st['fooled']}</b>\n"
         f"😂 Statement Awards: <b>{st['funny']}</b>\n"
         f"{LINE}\n"
-        f"🏅 <b>Badges ({len(badges)}/{len(BADGES)})</b>\n{badge_txt}"
+        f"🏅 <b>Badges ({len(badges)}/{len(BADGES)})</b>\n<blockquote expandable>{badge_txt}</blockquote>"
     )
 
 
@@ -1227,7 +1552,7 @@ async def mystats_cb(update: Update, context: ContextTypes.DEFAULT_TYPE):
 PAGE_SIZE = 10
 
 
-def page_markup(prefix, page, pages):
+def page_markup(prefix, page, pages, home=False):
     if pages <= 1:
         return None
     row = []
@@ -1235,7 +1560,10 @@ def page_markup(prefix, page, pages):
         row.append(InlineKeyboardButton("⬅️ Previous", callback_data=f"{prefix}:{page - 1}"))
     if page < pages - 1:
         row.append(InlineKeyboardButton("Next ➡️", callback_data=f"{prefix}:{page + 1}"))
-    return InlineKeyboardMarkup([row])
+    rows = [row]
+    if home and page > 0:   # 2nd page se aage: seedha pehle page par wapas
+        rows.append([InlineKeyboardButton("🏠 Main Page", callback_data=f"{prefix}:0")])
+    return InlineKeyboardMarkup(rows)
 
 
 def tp_text(rows, page):
@@ -1279,7 +1607,7 @@ async def topplayers_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await update.message.reply_text("No points have been scored yet. Play a game with /game! 🎮")
         return
     text, page, pages = tp_text(rows, 0)
-    await update.message.reply_text(text, parse_mode=ParseMode.HTML, reply_markup=page_markup("tp", page, pages))
+    await update.message.reply_text(text, parse_mode=ParseMode.HTML, reply_markup=page_markup("tp", page, pages, home=True))
 
 
 async def topplayers_cb(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -1297,7 +1625,7 @@ async def topplayers_cb(update: Update, context: ContextTypes.DEFAULT_TYPE):
     text, page, pages = tp_text(rows, page)
     await q.answer()
     try:
-        await q.edit_message_text(text, parse_mode=ParseMode.HTML, reply_markup=page_markup("tp", page, pages))
+        await q.edit_message_text(text, parse_mode=ParseMode.HTML, reply_markup=page_markup("tp", page, pages, home=True))
     except Exception:
         pass
 
@@ -1569,34 +1897,6 @@ async def dare_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     )
 
 
-async def td_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    if on_cooldown(update.effective_user.id, "fun", 4):
-        return
-    L = await chat_lang(update.effective_chat)
-    kb = InlineKeyboardMarkup([[
-        InlineKeyboardButton("🤔 Truth", callback_data="td:truth"),
-        InlineKeyboardButton("🔥 Dare", callback_data="td:dare"),
-    ]])
-    await update.message.reply_text(tr(L, "td_prompt"), reply_markup=kb)
-
-
-async def td_cb(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    q = update.callback_query
-    user = q.from_user
-    kind = q.data.split(":")[1]
-    if on_cooldown(user.id, "tdbtn", 2):
-        await q.answer()
-        return
-    chat = update.effective_chat
-    L = await chat_lang(chat)
-    await q.answer()
-    if kind == "truth":
-        text = tr(L, "truth_head", name=mention(user.id, name_of(user)), q=html.escape(_pick(TRUTHS[L], ("t", L))))
-    else:
-        text = tr(L, "dare_head", name=mention(user.id, name_of(user)), q=html.escape(_pick(DARES[L], ("d", L))))
-    await say(context.bot, chat.id, text)
-
-
 async def wyr_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if on_cooldown(update.effective_user.id, "fun", 4):
         return
@@ -1613,13 +1913,20 @@ async def rate_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     target = update.effective_user
     if msg.reply_to_message and msg.reply_to_message.from_user and not msg.reply_to_message.from_user.is_bot:
         target = msg.reply_to_message.from_user
-    score = random.randint(1, 10)
-    band = 0 if score <= 3 else 1 if score <= 6 else 2 if score <= 8 else 3
-    await msg.reply_text(
-        tr(L, "rate", name=mention(target.id, name_of(target)), thing=random.choice(RATE_THINGS[L]),
-           score=score, comment=random.choice(RATE_COMMENTS[L][band])),
-        parse_mode=ParseMode.HTML,
-    )
+    who = mention(target.id, name_of(target))
+    things = random.sample(RATE_THINGS[L], 4)
+    scores = [random.randint(1, 10) for _ in things]
+    avg = round(sum(scores) / len(scores), 1)
+    band = 0 if avg <= 3 else 1 if avg <= 6 else 2 if avg <= 8 else 3
+    lines = "\n".join(f"{t}\n<code>{bar(sc * 10)}</code>  <b>{sc}/10</b>" for t, sc in zip(things, scores))
+    text = tr(L, "rate", name=who, line=LINE, lines=lines, avg=avg,
+              title=random.choice(RATE_TITLES[L][band]), comment=random.choice(RATE_COMMENTS[L][band]))
+    wait = await msg.reply_text(tr(L, "rate_wait", name=who), parse_mode=ParseMode.HTML)
+    await asyncio.sleep(1.2)
+    try:
+        await wait.edit_text(text, parse_mode=ParseMode.HTML)
+    except Exception:
+        await msg.reply_text(text, parse_mode=ParseMode.HTML)
 
 
 # =====================================================================
@@ -2069,7 +2376,6 @@ async def post_init(app):
         BotCommand("settings", "Group settings (admins)"),
         BotCommand("truth", "Get a random truth"),
         BotCommand("dare", "Get a random dare"),
-        BotCommand("td", "Truth or Dare buttons"),
         BotCommand("wyr", "Would you rather poll"),
         BotCommand("rate", "Rate yourself or reply to rate someone"),
         BotCommand("cancel", "Cancel the game"),
@@ -2089,7 +2395,7 @@ def main():
         ("start", start_cmd), ("help", help_cmd), ("game", game_cmd), ("join", join_cmd),
         ("cancel", cancel_cmd), ("leaderboard", leaderboard_cmd), ("mystats", mystats_cmd),
         ("topplayers", topplayers_cmd), ("topgroup", topgroup_cmd), ("settings", settings_cmd),
-        ("truth", truth_cmd), ("dare", dare_cmd), ("td", td_cmd), ("wyr", wyr_cmd), ("rate", rate_cmd),
+        ("truth", truth_cmd), ("dare", dare_cmd), ("wyr", wyr_cmd), ("rate", rate_cmd),
         ("admin", admin_cmd), ("broadcast", broadcast_cmd), ("dicebonus", dicebonus_cmd),
     ]:
         app.add_handler(CommandHandler(name, fn))
@@ -2102,7 +2408,6 @@ def main():
     app.add_handler(CallbackQueryHandler(lb_cb, pattern=r"^lb:"))
     app.add_handler(CallbackQueryHandler(mystats_cb, pattern=r"^ms:"))
     app.add_handler(CallbackQueryHandler(set_cb, pattern=r"^set:"))
-    app.add_handler(CallbackQueryHandler(td_cb, pattern=r"^td:"))
     app.add_handler(CallbackQueryHandler(again_cb, pattern=r"^again$"))
     app.add_handler(ChatMemberHandler(my_chat_member_cb, ChatMemberHandler.MY_CHAT_MEMBER))
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND & filters.ChatType.PRIVATE, dm_text))
