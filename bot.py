@@ -429,9 +429,10 @@ def _active_groups_sync():
 
 
 ADMIN_PAGE_SIZE = 10
+ADMIN_VIEWS = {"all": "📋 All Groups", "active": "✅ Active Groups", "removed": "🚫 Removed Groups"}
 
 
-def _admin_report_sync(page=0):
+def _admin_report_sync(page=0, flt="all"):
     """Admin panel: upar total members, phir 10-10 groups ke pages. (text, page, pages) return karta hai."""
     allk = _load_all()
     groups = allk.get(GROUPS_KEY, {})
@@ -450,9 +451,17 @@ def _admin_report_sync(page=0):
         infos.append((cid, meta, players, active))
     infos.sort(key=lambda x: (-x[1].get("games", 0), x[1].get("title", "")))
 
-    pages = max(1, -(-len(infos) // ADMIN_PAGE_SIZE))
+    if flt not in ADMIN_VIEWS:
+        flt = "all"
+    if flt == "active":       # bot abhi group me hai (jahan game chal raha hai ya khele ja chuke hain)
+        view = [i for i in infos if i[3]]
+    elif flt == "removed":    # bot add hua tha, phir remove kar diya gaya
+        view = [i for i in infos if not i[3]]
+    else:
+        view = infos
+    pages = max(1, -(-len(view) // ADMIN_PAGE_SIZE))
     page = min(max(page, 0), pages - 1)
-    chunk = infos[page * ADMIN_PAGE_SIZE:(page + 1) * ADMIN_PAGE_SIZE]
+    chunk = view[page * ADMIN_PAGE_SIZE:(page + 1) * ADMIN_PAGE_SIZE]
 
     header = (
         "👑 <b>ADMIN PANEL</b>\n"
@@ -461,6 +470,7 @@ def _admin_report_sync(page=0):
         f"🏘 Groups: <b>{len(chat_ids)}</b> <i>(abhi active: {active_count})</i>\n"
         f"🎮 Total Games: <b>{total_games}</b>\n"
         "━━━━━━━━━━━━━━━━"
+        + f"\n🔎 View: <b>{ADMIN_VIEWS[flt]}</b> ({len(view)})"
         + (f"\n📄 Page {page + 1}/{pages}" if pages > 1 else "")
     )
 
@@ -474,6 +484,8 @@ def _admin_report_sync(page=0):
             else:
                 name_line = f"<b>{title}</b>"
             status = "✅ bot is in group" if active else "🚫 bot removed"
+            if int(cid) in games:
+                status += " · 🔴 LIVE game"
             block = (
                 f"<b>#{n}</b> 📌 {name_line}\n"
                 f"🆔 <code>{cid}</code> · {status}\n"
@@ -487,6 +499,8 @@ def _admin_report_sync(page=0):
             parts.append(block)
         return header + "\n\n" + "\n\n".join(parts) if parts else header
 
+    if not chunk:
+        return header + "\n\n😴 No groups in this view yet.", page, pages
     text = build(10)
     for cap in (5, 3, 1, 0):          # message 4096 limit se bada ho to players ki list chhoti karte jao
         if len(text) <= 3900:
@@ -550,8 +564,24 @@ T = {
         "truth_head": "🤔 <b>TRUTH</b> for {name}:\n\n{q}\n\nSach sach batana! 😏",
         "dare_head": "🔥 <b>DARE</b> for {name}:\n\n{q}\n\nHimmat hai to karke dikhao! 💪",
         "wyr_q": "🤔 Aap kya choose karoge?",
-        "rate_wait": "🔮 {name} ki rating nikal raha hoon…",
-        "rate": "🎰 <b>RATING CARD</b>\n👤 {name}\n{line}\n{lines}\n{line}\n🏆 <b>Overall: {avg}/10</b>\n🏷 <b>{title}</b>\n💬 {comment}",
+        "rate_f1": "🛰 {name} ka aura scan ho raha hai…\n<code>▰▱▱▱▱▱▱▱▱▱</code>",
+        "rate_f2": "🧬 Game stats padh raha hoon…\n<code>▰▰▰▱▱▱▱▱▱▱</code>",
+        "rate_f3": "📡 Vibes analyze ho rahi hain…\n<code>▰▰▰▰▰▰▱▱▱▱</code>",
+        "rate_f4": "🧾 Report generate ho rahi hai…\n<code>▰▰▰▰▰▰▰▰▰▱</code>",
+        "rate_best": "💪 Sabse strong: {t} ({s}/10)",
+        "rate_weak": "⚠️ Sudhaar chahiye: {t} ({s}/10)",
+        "rate_note_stats": "📊 Kuch ratings aapke real game stats se nikli hain",
+        "rate_note_daily": "🔁 Aura roz refresh hota hai",
+        "rate": "🧾 <b>LIVE AURA REPORT</b>\n👤 {name}  ·  🆔 #{rid}\n{line}\n{lines}\n{line}\n🏆 <b>Overall: {avg}/10</b>  ·  ✨ Aura {aura}%\n<code>{abar}</code>\n🏷 <b>{title}</b>\n\n{insights}\n💬 {comment}\n\n{note}\n🕒 {time} IST",
+        "fee_none": "Abhi is group me koi game nahi chal raha.",
+        "fee_notin": "Tum is game me ho hi nahi 😅",
+        "fee_done": "🏃 {name} game chhod ke bhaag gaya/gayi! Ab total player : {n}",
+        "out_denied": "Sirf game creator ya group admin kisi ko bahar nikal sakta hai.",
+        "out_usage": "Kisi player ke message pe reply karke /out likho, ya /out @username likho.",
+        "out_notfound": "Ye player is game me nahi mila.",
+        "out_done": "🚫 {name} ko {by} ne game se bahar nikal diya! Ab total player : {n}",
+        "few_left": "😬 Players kam reh gaye (minimum 3 chahiye), game band!",
+        "target_left": "🚪 Target {name} game chhod gaya! Ye round skip.",
     },
     "en": {
         "lobby": "🎮 <b>Guess The Statement</b> is starting!\n\nSend /join to play. Time: {join} seconds.\nMinimum {minp} players needed.\n\nEvery player becomes the target once, so everyone gets a turn! 🔥",
@@ -604,8 +634,24 @@ T = {
         "truth_head": "🤔 <b>TRUTH</b> for {name}:\n\n{q}\n\nBe honest! 😏",
         "dare_head": "🔥 <b>DARE</b> for {name}:\n\n{q}\n\nShow some courage! 💪",
         "wyr_q": "🤔 Would you rather...?",
-        "rate_wait": "🔮 Calculating {name}'s rating…",
-        "rate": "🎰 <b>RATING CARD</b>\n👤 {name}\n{line}\n{lines}\n{line}\n🏆 <b>Overall: {avg}/10</b>\n🏷 <b>{title}</b>\n💬 {comment}",
+        "rate_f1": "🛰 Scanning {name}'s aura…\n<code>▰▱▱▱▱▱▱▱▱▱</code>",
+        "rate_f2": "🧬 Reading game stats…\n<code>▰▰▰▱▱▱▱▱▱▱</code>",
+        "rate_f3": "📡 Analyzing the vibes…\n<code>▰▰▰▰▰▰▱▱▱▱</code>",
+        "rate_f4": "🧾 Generating the report…\n<code>▰▰▰▰▰▰▰▰▰▱</code>",
+        "rate_best": "💪 Strongest: {t} ({s}/10)",
+        "rate_weak": "⚠️ Needs work: {t} ({s}/10)",
+        "rate_note_stats": "📊 Some ratings come from your real game stats",
+        "rate_note_daily": "🔁 Your aura refreshes daily",
+        "rate": "🧾 <b>LIVE AURA REPORT</b>\n👤 {name}  ·  🆔 #{rid}\n{line}\n{lines}\n{line}\n🏆 <b>Overall: {avg}/10</b>  ·  ✨ Aura {aura}%\n<code>{abar}</code>\n🏷 <b>{title}</b>\n\n{insights}\n💬 {comment}\n\n{note}\n🕒 {time} IST",
+        "fee_none": "There's no game running in this group right now.",
+        "fee_notin": "You're not in this game 😅",
+        "fee_done": "🏃 {name} left the game! Players left: {n}",
+        "out_denied": "Only the game creator or a group admin can remove a player.",
+        "out_usage": "Reply to a player's message with /out, or use /out @username.",
+        "out_notfound": "That player isn't in this game.",
+        "out_done": "🚫 {name} was removed from the game by {by}! Players left: {n}",
+        "few_left": "😬 Not enough players left (minimum 3), the game is over!",
+        "target_left": "🚪 Target {name} left the game! Skipping this round.",
     },
 }
 
@@ -651,6 +697,8 @@ HELP_TEXT = (
     "/game — start a new game (in a group)\n"
     "/join — join the game\n"
     "/cancel — stop the game (starter or admin)\n"
+    "/fee — quit the running game\n"
+    "/out — remove a player (creator/admin: reply to them or /out @username)\n"
     "/settings — change group settings (admins)\n"
     "/leaderboard — group leaderboard (overall / today / this week)\n"
     "/mystats — your personal stats and badges\n"
@@ -1379,15 +1427,13 @@ def lb_markup(period, page, pages):
     rows = [[
         InlineKeyboardButton("🏆 Over All", callback_data="lb:all:0"),
         InlineKeyboardButton("📅 Today", callback_data="lb:today:0"),
-        InlineKeyboardButton("🗓 This Week", callback_data="lb:week:0"),
     ]]
-    nav = []
+    row2 = [InlineKeyboardButton("🗓 This Week", callback_data="lb:week:0")]
     if page > 0:
-        nav.append(InlineKeyboardButton("⬅️ Previous", callback_data=f"lb:{period}:{page - 1}"))
+        row2.append(InlineKeyboardButton("⬅️ Previous", callback_data=f"lb:{period}:{page - 1}"))
     if page < pages - 1:
-        nav.append(InlineKeyboardButton("Next ➡️", callback_data=f"lb:{period}:{page + 1}"))
-    if nav:
-        rows.append(nav)
+        row2.append(InlineKeyboardButton("Next ➡️", callback_data=f"lb:{period}:{page + 1}"))
+    rows.append(row2)
     return InlineKeyboardMarkup(rows)
 
 
@@ -1729,6 +1775,24 @@ async def refresh_group_info(bot):
             pass
 
 
+def admin_markup(flt, page, pages):
+    rows = [
+        [
+            InlineKeyboardButton("✅ Active Groups", callback_data="ad:active:0"),
+            InlineKeyboardButton("🚫 Removed Groups", callback_data="ad:removed:0"),
+        ],
+        [InlineKeyboardButton("📋 All Groups", callback_data="ad:all:0")],
+    ]
+    nav = []
+    if page > 0:
+        nav.append(InlineKeyboardButton("⬅️ Previous", callback_data=f"ad:{flt}:{page - 1}"))
+    if page < pages - 1:
+        nav.append(InlineKeyboardButton("Next ➡️", callback_data=f"ad:{flt}:{page + 1}"))
+    if nav:
+        rows.append(nav)
+    return InlineKeyboardMarkup(rows)
+
+
 async def admin_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if update.effective_user.id != ADMIN_ID:
         return  # baaki logon ko kuch nahi dikhega
@@ -1743,7 +1807,7 @@ async def admin_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await update.message.reply_text("⚠️ Couldn't build the report. Check the logs.")
         return
     await update.message.reply_text(
-        text, parse_mode=ParseMode.HTML, reply_markup=page_markup("ad", page, pages),
+        text, parse_mode=ParseMode.HTML, reply_markup=admin_markup("all", page, pages),
         link_preview_options=LinkPreviewOptions(is_disabled=True),
     )
 
@@ -1754,15 +1818,21 @@ async def admin_cb(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await q.answer("Only the bot admin can use this.", show_alert=True)
         return
     try:
-        page = int(q.data.split(":")[1])
-        text, page, pages = await asyncio.to_thread(_admin_report_sync, page)
+        parts = q.data.split(":")
+        if len(parts) == 2:           # purana format "ad:<page>"
+            flt, page = "all", int(parts[1])
+        else:
+            flt, page = parts[1], int(parts[2])
+        text, page, pages = await asyncio.to_thread(_admin_report_sync, page, flt)
     except Exception:
         await q.answer("Couldn't load, try again.", show_alert=True)
         return
+    if flt not in ADMIN_VIEWS:
+        flt = "all"
     await q.answer()
     try:
         await q.edit_message_text(
-            text, parse_mode=ParseMode.HTML, reply_markup=page_markup("ad", page, pages),
+            text, parse_mode=ParseMode.HTML, reply_markup=admin_markup(flt, page, pages),
             link_preview_options=LinkPreviewOptions(is_disabled=True),
         )
     except Exception:
@@ -1905,6 +1975,34 @@ async def wyr_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_poll(question=tr(L, "wyr_q"), options=[a, b], is_anonymous=False)
 
 
+RATE_STAT_NAMES = {
+    "hi": {"iq": "🧠 Detective IQ", "win": "🏆 Jeet Ki Taaqat", "trick": "🦊 Chaalbaazi",
+           "comedy": "😂 Comedy Power", "luck": "🍀 Kismat"},
+    "en": {"iq": "🧠 Detective IQ", "win": "🏆 Winning Power", "trick": "🦊 Trickster Level",
+           "comedy": "😂 Comedy Power", "luck": "🍀 Luck Factor"},
+}
+
+
+def _clamp10(v):
+    return max(1, min(10, int(round(v))))
+
+
+def rate_stat_scores(st):
+    """Real game stats se logical scores (1-10). Data na ho to wo category nahi aati."""
+    out = {}
+    if not st:
+        return out
+    if st["asked"] > 0:
+        out["iq"] = _clamp10(st["right"] * 10 / st["asked"])          # sahi guess %
+    if st["games"] > 0:
+        out["win"] = _clamp10(st["wins"] * 10 / st["games"])          # jeet ka %
+        out["trick"] = _clamp10(st["fooled"] * 3.3 / st["games"])     # ~3 chakma per game = 10
+        out["comedy"] = _clamp10(st["funny"] * 10 / st["games"])      # awards per game
+    if st["dice"] > 0:
+        out["luck"] = _clamp10(st["sixes"] * 20 / st["dice"])         # dice me 6 aane ka %
+    return out
+
+
 async def rate_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if on_cooldown(update.effective_user.id, "fun", 4):
         return
@@ -1914,15 +2012,40 @@ async def rate_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if msg.reply_to_message and msg.reply_to_message.from_user and not msg.reply_to_message.from_user.is_bot:
         target = msg.reply_to_message.from_user
     who = mention(target.id, name_of(target))
-    things = random.sample(RATE_THINGS[L], 4)
-    scores = [random.randint(1, 10) for _ in things]
+    wait = await msg.reply_text(tr(L, "rate_f1", name=who), parse_mode=ParseMode.HTML)
+
+    try:
+        st = await asyncio.to_thread(_user_stats_sync, target.id)
+    except Exception:
+        st = None
+    rng = random.Random(f"{target.id}-{day_id()}")      # ek din me ek hi insaan ka rating stable rahe
+    stat_sc = rate_stat_scores(st)
+    keys = rng.sample(sorted(stat_sc), min(3, len(stat_sc)))
+    names = RATE_STAT_NAMES[L]
+    cats = [(names[k], stat_sc[k]) for k in keys]
+    cats += [(t, rng.randint(1, 10)) for t in rng.sample(RATE_THINGS[L], 6 - len(cats))]
+    scores = [sc for _, sc in cats]
     avg = round(sum(scores) / len(scores), 1)
     band = 0 if avg <= 3 else 1 if avg <= 6 else 2 if avg <= 8 else 3
-    lines = "\n".join(f"{t}\n<code>{bar(sc * 10)}</code>  <b>{sc}/10</b>" for t, sc in zip(things, scores))
-    text = tr(L, "rate", name=who, line=LINE, lines=lines, avg=avg,
-              title=random.choice(RATE_TITLES[L][band]), comment=random.choice(RATE_COMMENTS[L][band]))
-    wait = await msg.reply_text(tr(L, "rate_wait", name=who), parse_mode=ParseMode.HTML)
-    await asyncio.sleep(1.2)
+    best = max(cats, key=lambda c: c[1])
+    worst = min(cats, key=lambda c: c[1])
+    insights = tr(L, "rate_best", t=best[0], s=best[1])
+    if worst[1] != best[1]:
+        insights += "\n" + tr(L, "rate_weak", t=worst[0], s=worst[1])
+    lines = "\n".join(f"{t}\n<code>{bar(sc * 10)}</code>  <b>{sc}/10</b>" for t, sc in cats)
+    note = (tr(L, "rate_note_stats") + "\n" if keys else "") + tr(L, "rate_note_daily")
+    text = tr(L, "rate", name=who, rid=rng.randint(1000, 9999), line=LINE, lines=lines, avg=avg,
+              aura=round(avg * 10), abar=bar(avg * 10, 15), title=rng.choice(RATE_TITLES[L][band]),
+              insights=insights, comment=rng.choice(RATE_COMMENTS[L][band]), note=note,
+              time=datetime.now(IST).strftime("%I:%M %p"))
+
+    for key in ("rate_f2", "rate_f3", "rate_f4"):          # live report generate hone ka animation
+        await asyncio.sleep(0.8)
+        try:
+            await wait.edit_text(tr(L, key), parse_mode=ParseMode.HTML)
+        except Exception:
+            pass
+    await asyncio.sleep(0.8)
     try:
         await wait.edit_text(text, parse_mode=ParseMode.HTML)
     except Exception:
@@ -1942,6 +2065,8 @@ async def start_lobby(app, chat_id, title, starter_id):
         "cfg": dict(DEFAULT_CFG),
         "lang": DEFAULT_CFG["lang"],
         "pstats": {},
+        "left": set(),       # jo players /fee ya /out se game chhod chuke hain
+        "usernames": {},     # /out @username ke liye
     }
     games[chat_id] = g  # pehle register, taaki double /game na ho
     try:
@@ -1997,6 +2122,7 @@ async def join_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await update.message.reply_text(tr(L, "already_joined"))
         return
     g["players"][user.id] = name_of(user)
+    g["usernames"][user.id] = (user.username or "").lower()
     await update.message.reply_text(tr(L, "joined", name=name_of(user), n=len(g["players"])))
 
 
@@ -2010,6 +2136,95 @@ async def cancel_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await update.message.reply_text(tr(g["lang"], "cancel_denied"))
         return
     g["task"].cancel()
+
+
+async def remove_player(bot, chat_id, g, uid, by=None):
+    """Player ko game se hatata hai (/fee: khud nikla, /out: creator/admin ne nikala)."""
+    L = g["lang"]
+    name = g["players"].get(uid, "Player")
+    if g["phase"] == "join":
+        g["players"].pop(uid, None)
+        g["usernames"].pop(uid, None)
+        n = len(g["players"])
+    else:
+        g["left"].add(uid)
+        dm_map.pop(uid, None)
+        if g["phase"] == "statements":
+            if uid == g.get("target"):
+                g["all_in"].set()
+            elif uid in g.get("givers", []):
+                g["givers"].remove(uid)
+                g["statements"].pop(uid, None)
+                if all(u in g["statements"] for u in g["givers"]):
+                    g["all_in"].set()
+        elif g["phase"] == "guess" and uid == g.get("target"):
+            g["done"].set()
+        n = len([u for u in g["players"] if u not in g["left"]])
+    if by is None:
+        text = tr(L, "fee_done", name=html.escape(name), n=n)
+    else:
+        text = tr(L, "out_done", name=html.escape(name), by=html.escape(name_of(by)), n=n)
+    await say(bot, chat_id, text)
+    if g["phase"] != "join" and n < 3:      # round chalane ke liye kam se kam 3 active player chahiye
+        await say(bot, chat_id, tr(L, "few_left"))
+        g["task"].cancel()
+
+
+async def fee_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    chat = update.effective_chat
+    user = update.effective_user
+    if chat.type == "private":
+        return
+    if on_cooldown(user.id, "fee", 3):
+        return
+    g = games.get(chat.id)
+    if not g:
+        await update.message.reply_text(tr(await chat_lang(chat), "fee_none"))
+        return
+    if user.id not in g["players"] or user.id in g["left"]:
+        await update.message.reply_text(tr(g["lang"], "fee_notin"))
+        return
+    await remove_player(context.bot, chat.id, g, user.id)
+
+
+async def out_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    chat = update.effective_chat
+    user = update.effective_user
+    if chat.type == "private":
+        return
+    g = games.get(chat.id)
+    if not g:
+        await update.message.reply_text(tr(await chat_lang(chat), "fee_none"))
+        return
+    L = g["lang"]
+    if user.id != g["starter"] and not await is_group_admin(context.bot, chat.id, user.id):
+        await update.message.reply_text(tr(L, "out_denied"))
+        return
+    target_id = None
+    reply = update.message.reply_to_message
+    if context.args:                                   # /out @username (ya naam)
+        key = " ".join(context.args).lstrip("@").strip().lower()
+        for uid, uname in g["usernames"].items():
+            if uname and uname == key:
+                target_id = uid
+                break
+        if target_id is None:
+            for uid, nm in g["players"].items():
+                if nm.lower() == key:
+                    target_id = uid
+                    break
+        if target_id is None:
+            await update.message.reply_text(tr(L, "out_notfound"))
+            return
+    elif reply and reply.from_user:                    # player ke message pe reply
+        target_id = reply.from_user.id
+    else:
+        await update.message.reply_text(tr(L, "out_usage"))
+        return
+    if target_id not in g["players"] or target_id in g["left"]:
+        await update.message.reply_text(tr(L, "out_notfound"))
+        return
+    await remove_player(context.bot, chat.id, g, target_id, by=user)
 
 
 # =====================================================================
@@ -2044,19 +2259,25 @@ async def run_game(app, chat_id):
         await asyncio.sleep(3)
 
         # 2) ROUNDS (har player ek baar target)
-        for n, target in enumerate(order, start=1):
-            played = await play_round(bot, chat_id, g, n, total, target)
+        rn = 0
+        for idx, target in enumerate(order):
+            if target in g["left"]:        # jo player game chhod chuka hai uski baari skip
+                continue
+            rn += 1
+            total_now = rn + len([t for t in order[idx + 1:] if t not in g["left"]])
+            played = await play_round(bot, chat_id, g, rn, total_now, target)
             gap = NEXT_ROUND_DELAY
             if played:
-                await open_reactions(bot, chat_id, g, n)
+                await open_reactions(bot, chat_id, g, rn)
             g["phase"] = "between"
-            if n < total:
-                await say(bot, chat_id, tr(L, "next_round", n=n, nxt=n + 1, secs=NEXT_ROUND_DELAY))
+            more = any(t not in g["left"] for t in order[idx + 1:])
+            if more:
+                await say(bot, chat_id, tr(L, "next_round", n=rn, nxt=rn + 1, secs=NEXT_ROUND_DELAY))
             if played:
                 await asyncio.sleep(REACTION_WINDOW)
                 await close_reactions(bot, chat_id, g)
                 gap = max(NEXT_ROUND_DELAY - REACTION_WINDOW, 0)
-            if n < total:
+            if more:
                 await asyncio.sleep(gap)
 
         # 3) FINAL
@@ -2080,7 +2301,7 @@ async def run_game(app, chat_id):
 
 async def play_round(bot, chat_id, g, n, total, target):
     L, cfg, players = g["lang"], g["cfg"], g["players"]
-    givers = [u for u in players if u != target]
+    givers = [u for u in players if u != target and u not in g["left"]]
     stype = cfg["stype"]
     if stype == "mix":
         stype = random.choice(["roast", "compliment", "secret"])
@@ -2117,6 +2338,10 @@ async def play_round(bot, chat_id, g, n, total, target):
             pass
 
     statements = g["statements"]
+    if target in g["left"]:   # target statements ke time hi game chhod gaya
+        g["phase"] = "reveal"
+        await say(bot, chat_id, tr(L, "target_left", name=html.escape(players[target])))
+        return False
     for u in givers:
         if u in statements:
             try:
@@ -2151,6 +2376,15 @@ async def play_round(bot, chat_id, g, n, total, target):
         await say(bot, chat_id, tr(L, "timeup"))
 
     g["phase"] = "reveal"
+    if target in g["left"]:   # target guess ke time chhod gaya: round bina points ke band
+        if g.get("pinned"):
+            try:
+                await bot.unpin_chat_message(chat_id, g["pinned"])
+            except Exception:
+                pass
+            g["pinned"] = None
+        await say(bot, chat_id, tr(L, "target_left", name=html.escape(players[target])))
+        return False
 
     # ---- round result + scoring ----
     right, fooled = 0, []
@@ -2379,6 +2613,8 @@ async def post_init(app):
         BotCommand("wyr", "Would you rather poll"),
         BotCommand("rate", "Rate yourself or reply to rate someone"),
         BotCommand("cancel", "Cancel the game"),
+        BotCommand("fee", "Quit the running game"),
+        BotCommand("out", "Remove a player (creator/admin)"),
     ])
 
 
@@ -2397,6 +2633,7 @@ def main():
         ("topplayers", topplayers_cmd), ("topgroup", topgroup_cmd), ("settings", settings_cmd),
         ("truth", truth_cmd), ("dare", dare_cmd), ("wyr", wyr_cmd), ("rate", rate_cmd),
         ("admin", admin_cmd), ("broadcast", broadcast_cmd), ("dicebonus", dicebonus_cmd),
+        ("fee", fee_cmd), ("out", out_cmd),
     ]:
         app.add_handler(CommandHandler(name, fn))
     app.add_handler(CallbackQueryHandler(guess_cb, pattern=r"^gs:"))
