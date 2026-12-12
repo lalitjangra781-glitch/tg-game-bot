@@ -36,6 +36,8 @@ REACTION_WINDOW = 20            # 😂🔥 vote karne ka time
 POINTS_PER_RIGHT = 2
 POINTS_PERFECT_BONUS = 2        # saare guess sahi to bonus
 POINTS_FOOLED = 1               # target ne galat guess kiya to writer ko
+HARD_STATEMENT_TIME = 150       # /hardgame: 2 statements dene ke liye seconds
+POINTS_HARD_BONUS = 5           # /hardgame: saare guess sahi to bonus
 
 # Group settings (/settings se badalti hain)
 DEFAULT_CFG = {"join": 120, "stime": 120, "minp": 3, "lang": "hi", "filter": 1, "stype": "mix"}
@@ -564,6 +566,11 @@ T = {
         "truth_head": "🤔 <b>TRUTH</b> for {name}:\n\n{q}\n\nSach sach batana! 😏",
         "dare_head": "🔥 <b>DARE</b> for {name}:\n\n{q}\n\nHimmat hai to karke dikhao! 💪",
         "wyr_q": "🤔 Aap kya choose karoge?",
+        "lobby_hard": "🔥 <b>Guess The Statement — HARD MODE</b> shuru!\n\nJoin karne ke liye /join dabao. Time: {join} second.\nMinimum {minp} players chahiye.\n\n⚡ Har player target ke liye <b>2 statements</b> dega ({hsecs} sec)\n🔀 Saari statements mix hongi\n🎯 Har naam ko <b>2 baar</b> choose karna padega\n🎁 Saare guess sahi = <b>+5 bonus</b>\n\nHar player ek baar target banega! 🔥",
+        "round_ann_hard": "🔥 <b>HARD Round {n}/{total}</b> — target select ho gaya! (naam sirf DM me dikhega 🤫)\n📝 Type: <b>{stype}</b>\n\n{tags}\n\nNeeche button dabake mere DM me aao aur target ke liye <b>2 statements</b> do.\n⏱ Tumhare paas {secs} second hain.",
+        "dm_prompt_hard": "🎯 Round {n} ka target hai: <b>{target}</b>\n\n🔥 HARD MODE — statement <b>{k}/2</b>\n📝 Type: <b>{stype}</b> — {desc}\n\nUske baare me statement #{k} likh ke bhejo (1 message, {secs} sec ke andar).\nExample: '{example}'",
+        "stmt_got_1": "✅ 1st statement mil gaya! Ab 2nd statement bhejo 👇",
+        "stmt_got_2": "✅ Dono statements mil gaye! Ab group me wapas jao.",
         "rate_f1": "🛰 {name} ka aura scan ho raha hai…\n<code>▰▱▱▱▱▱▱▱▱▱</code>",
         "rate_f2": "🧬 Game stats padh raha hoon…\n<code>▰▰▰▱▱▱▱▱▱▱</code>",
         "rate_f3": "📡 Vibes analyze ho rahi hain…\n<code>▰▰▰▰▰▰▱▱▱▱</code>",
@@ -634,6 +641,11 @@ T = {
         "truth_head": "🤔 <b>TRUTH</b> for {name}:\n\n{q}\n\nBe honest! 😏",
         "dare_head": "🔥 <b>DARE</b> for {name}:\n\n{q}\n\nShow some courage! 💪",
         "wyr_q": "🤔 Would you rather...?",
+        "lobby_hard": "🔥 <b>Guess The Statement — HARD MODE</b> is starting!\n\nSend /join to play. Time: {join} seconds.\nMinimum {minp} players needed.\n\n⚡ Every player writes <b>2 statements</b> about the target ({hsecs} sec)\n🔀 All statements get mixed together\n🎯 Every name must be picked <b>twice</b>\n🎁 All guesses correct = <b>+5 bonus</b>\n\nEvery player becomes the target once! 🔥",
+        "round_ann_hard": "🔥 <b>HARD Round {n}/{total}</b> — the target is chosen! (the name is shown only in DM 🤫)\n📝 Type: <b>{stype}</b>\n\n{tags}\n\nTap the button below, open my DM and send <b>2 statements</b> about the target.\n⏱ You have {secs} seconds.",
+        "dm_prompt_hard": "🎯 Round {n} target: <b>{target}</b>\n\n🔥 HARD MODE — statement <b>{k}/2</b>\n📝 Type: <b>{stype}</b> — {desc}\n\nSend statement #{k} about them (1 message, within {secs} sec).\nExample: '{example}'",
+        "stmt_got_1": "✅ 1st statement received! Now send the 2nd one 👇",
+        "stmt_got_2": "✅ Both statements received! Now head back to the group.",
         "rate_f1": "🛰 Scanning {name}'s aura…\n<code>▰▱▱▱▱▱▱▱▱▱</code>",
         "rate_f2": "🧬 Reading game stats…\n<code>▰▰▰▱▱▱▱▱▱▱</code>",
         "rate_f3": "📡 Analyzing the vibes…\n<code>▰▰▰▰▰▰▱▱▱▱</code>",
@@ -695,6 +707,7 @@ HELP_TEXT = (
     "• If the target guesses wrong, the writer gets +1 for fooling them 🦊\n\n"
     "<b>Commands</b>\n"
     "/game — start a new game (in a group)\n"
+    "/hardgame — HARD mode: 2 statements each, every name picked twice, +5 bonus for a perfect round\n"
     "/join — join the game\n"
     "/cancel — stop the game (starter or admin)\n"
     "/fee — quit the running game\n"
@@ -1290,6 +1303,27 @@ async def send_blocks(bot, chat_id, blocks):
     return sent
 
 
+def stmt_done(g, uid):
+    """Is giver ne apni statement(s) de di hain? (/hardgame me 2 chahiye)"""
+    if g.get("hard"):
+        return len(g["statements"].get(uid, [])) >= 2
+    return uid in g["statements"]
+
+
+def stmts_complete(g):
+    return all(stmt_done(g, u) for u in g["givers"])
+
+
+def mix_items(items):
+    """/hardgame: statements ko ek dam mix karo, ek hi bande ki statements pass-pass na aayein (jahan tak ho sake)."""
+    items = list(items)
+    for _ in range(300):
+        random.shuffle(items)
+        if all(items[i][0] != items[i + 1][0] for i in range(len(items) - 1)):
+            break
+    return items
+
+
 def bump(g, uid, field, n=1):
     d = g["pstats"].setdefault(uid, {})
     d[field] = d.get(field, 0) + n
@@ -1383,16 +1417,19 @@ async def start_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if not g or g["phase"] != "statements" or user.id not in g["givers"]:
         await update.message.reply_text(tr(L, "dm_not_giver"))
         return
-    if user.id in g["statements"]:
+    if stmt_done(g, user.id):
         await update.message.reply_text(tr(L, "dm_already"))
         return
     dm_map[user.id] = chat_id
     label, desc, example = STYPE_INFO[L][g["stype"]]
-    await update.message.reply_text(
-        tr(L, "dm_prompt", n=g["round"], target=html.escape(g["players"][g["target"]]),
-           stype=label, desc=desc, secs=g["cfg"]["stime"], example=example),
-        parse_mode=ParseMode.HTML,
-    )
+    if g.get("hard"):
+        prompt = tr(L, "dm_prompt_hard", n=g["round"], target=html.escape(g["players"][g["target"]]),
+                    k=len(g["statements"].get(user.id, [])) + 1, stype=label, desc=desc,
+                    secs=HARD_STATEMENT_TIME, example=example)
+    else:
+        prompt = tr(L, "dm_prompt", n=g["round"], target=html.escape(g["players"][g["target"]]),
+                    stype=label, desc=desc, secs=g["cfg"]["stime"], example=example)
+    await update.message.reply_text(prompt, parse_mode=ParseMode.HTML)
 
 
 async def dm_text(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -1404,12 +1441,26 @@ async def dm_text(update: Update, context: ContextTypes.DEFAULT_TYPE):
             "No game is waiting for your statement right now. Send /help to see how to play. 🎮"
         )
         return
-    if g["phase"] != "statements" or user.id not in g["givers"] or user.id in g["statements"]:
+    if g["phase"] != "statements" or user.id not in g["givers"]:
+        return
+    if not g.get("hard") and user.id in g["statements"]:
         return
     L = g["lang"]
     text = update.message.text.strip()[:300]
     if g["cfg"]["filter"] and has_bad_word(text):
         await update.message.reply_text(tr(L, "stmt_bad"))
+        return
+    if g.get("hard"):      # /hardgame: ek giver 2 statements deta hai
+        lst = g["statements"].setdefault(user.id, [])
+        if len(lst) >= 2:
+            return
+        lst.append(text)
+        if len(lst) == 1:
+            await update.message.reply_text(tr(L, "stmt_got_1"))
+        else:
+            await update.message.reply_text(tr(L, "stmt_got_2"))
+            if stmts_complete(g):
+                g["all_in"].set()
         return
     g["statements"][user.id] = text
     await update.message.reply_text(tr(L, "stmt_got"))
@@ -2055,7 +2106,7 @@ async def rate_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
 # =====================================================================
 #                              GAME COMMANDS
 # =====================================================================
-async def start_lobby(app, chat_id, title, starter_id):
+async def start_lobby(app, chat_id, title, starter_id, hard=False):
     g = {
         "phase": "join",
         "players": {},
@@ -2067,6 +2118,7 @@ async def start_lobby(app, chat_id, title, starter_id):
         "pstats": {},
         "left": set(),       # jo players /fee ya /out se game chhod chuke hain
         "usernames": {},     # /out @username ke liye
+        "hard": hard,        # True => /hardgame
     }
     games[chat_id] = g  # pehle register, taaki double /game na ho
     try:
@@ -2075,7 +2127,10 @@ async def start_lobby(app, chat_id, title, starter_id):
         logging.exception("settings load failed")
         cfg = dict(DEFAULT_CFG)
     g["cfg"], g["lang"] = cfg, cfg["lang"]
-    await say(app.bot, chat_id, tr(g["lang"], "lobby", join=cfg["join"], minp=cfg["minp"]))
+    if hard:
+        await say(app.bot, chat_id, tr(g["lang"], "lobby_hard", join=cfg["join"], minp=cfg["minp"], hsecs=HARD_STATEMENT_TIME))
+    else:
+        await say(app.bot, chat_id, tr(g["lang"], "lobby", join=cfg["join"], minp=cfg["minp"]))
     g["task"] = asyncio.create_task(run_game(app, chat_id))
 
 
@@ -2093,6 +2148,20 @@ async def game_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await start_lobby(context.application, chat.id, chat.title, update.effective_user.id)
 
 
+async def hardgame_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    chat = update.effective_chat
+    if chat.type == "private":
+        await update.message.reply_text("This game is played in a group. Add me to a group and type /hardgame")
+        return
+    g = games.get(chat.id)
+    if g:
+        if not on_cooldown(update.effective_user.id, "game", 10):
+            await update.message.reply_text(tr(g["lang"], "running"))
+        return
+    await touch_group(chat)
+    await start_lobby(context.application, chat.id, chat.title, update.effective_user.id, hard=True)
+
+
 async def again_cb(update: Update, context: ContextTypes.DEFAULT_TYPE):
     q = update.callback_query
     chat = update.effective_chat
@@ -2105,7 +2174,7 @@ async def again_cb(update: Update, context: ContextTypes.DEFAULT_TYPE):
     except Exception:
         pass
     await touch_group(chat)
-    await start_lobby(context.application, chat.id, chat.title, q.from_user.id)
+    await start_lobby(context.application, chat.id, chat.title, q.from_user.id, hard=(q.data == "againh"))
 
 
 async def join_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -2155,7 +2224,7 @@ async def remove_player(bot, chat_id, g, uid, by=None):
             elif uid in g.get("givers", []):
                 g["givers"].remove(uid)
                 g["statements"].pop(uid, None)
-                if all(u in g["statements"] for u in g["givers"]):
+                if stmts_complete(g):
                     g["all_in"].set()
         elif g["phase"] == "guess" and uid == g.get("target"):
             g["done"].set()
@@ -2305,7 +2374,7 @@ async def play_round(bot, chat_id, g, n, total, target):
     stype = cfg["stype"]
     if stype == "mix":
         stype = random.choice(["roast", "compliment", "secret"])
-    secs = cfg["stime"]
+    secs = HARD_STATEMENT_TIME if g.get("hard") else cfg["stime"]
     g.update(
         phase="statements", round=n, target=target, givers=givers, statements={}, stype=stype,
         all_in=asyncio.Event(), done=asyncio.Event(), react=None,
@@ -2318,7 +2387,8 @@ async def play_round(bot, chat_id, g, n, total, target):
     link = f"https://t.me/{g['bot_username']}?start=g{chat_id}"
     await say(
         bot, chat_id,
-        tr(L, "round_ann", n=n, total=total, stype=STYPE_INFO[L][stype][0], tags=tags, secs=secs),
+        tr(L, "round_ann_hard" if g.get("hard") else "round_ann", n=n, total=total,
+           stype=STYPE_INFO[L][stype][0], tags=tags, secs=secs),
         reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton(tr(L, "btn_dm"), url=link)]]),
     )
 
@@ -2327,7 +2397,7 @@ async def play_round(bot, chat_id, g, n, total, target):
         await asyncio.wait_for(g["all_in"].wait(), timeout=first)
     except asyncio.TimeoutError:
         for u in givers:  # reminder sirf unko jinhone abhi tak statement nahi di
-            if u not in g["statements"]:
+            if not stmt_done(g, u):
                 try:
                     await bot.send_message(u, tr(L, "dm_remind"))
                 except Exception:
@@ -2355,9 +2425,16 @@ async def play_round(bot, chat_id, g, n, total, target):
         return False
 
     # ---- guess phase ----
-    items = list(statements.items())
-    random.shuffle(items)
-    g.update(phase="guess", items=items, idx=0, guesses=[], used=set(), options=[u for u, _ in items])
+    if g.get("hard"):     # har giver ki 2 statements, sab ek dam mix
+        items = mix_items([(u, t) for u, lst in statements.items() for t in lst])
+    else:
+        items = list(statements.items())
+        random.shuffle(items)
+    quota = {}            # kis author ki kitni statements hain (hard me naam tab hatega jab itni baar choose ho jaye)
+    for u, _ in items:
+        quota[u] = quota.get(u, 0) + 1
+    g.update(phase="guess", items=items, idx=0, guesses=[], used=set(), picks={}, quota=quota,
+             options=list(dict.fromkeys(u for u, _ in items)))
     blocks = [tr(L, "stmts_header", n=n)]
     blocks.append("\n".join(f"<b>{i + 1}.</b> {html.escape(t)}" for i, (_, t) in enumerate(items)))
     blocks.append(tr(L, "guess_prompt", target=mention(target, players[target])))
@@ -2403,7 +2480,7 @@ async def play_round(bot, chat_id, g, n, total, target):
                          author=html.escape(players[author]), guess=gtxt))
 
     asked = len(g["guesses"])
-    bonus = POINTS_PERFECT_BONUS if right == len(items) and len(items) >= 2 else 0
+    bonus = (POINTS_HARD_BONUS if g.get("hard") else POINTS_PERFECT_BONUS) if right == len(items) and len(items) >= 2 else 0
     pts = max(0, right * POINTS_PER_RIGHT + bonus)
     g["scores"][target] += pts
     bump(g, target, "right", right)
@@ -2465,7 +2542,12 @@ async def guess_cb(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
     # guess save karo (sahi/galat abhi nahi batana)
     g["guesses"].append(uid)
-    g["used"].add(uid)
+    if g.get("hard"):     # naam tab hatega jab us par uski statements jitni baar click ho jaye (2 baar)
+        g["picks"][uid] = g["picks"].get(uid, 0) + 1
+        if g["picks"][uid] >= g["quota"].get(uid, 2):
+            g["used"].add(uid)
+    else:
+        g["used"].add(uid)
     await q.answer(tr(L, "locked_alert"))
     await q.edit_message_text(tr(L, "locked", i=i + 1))
 
@@ -2572,7 +2654,9 @@ async def send_final(bot, chat_id, g):
     await say(
         bot, chat_id,
         tr(L, "final", lines="\n".join(lines), winner=winner, badges=badges),
-        reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton(tr(L, "btn_again"), callback_data="again")]]),
+        reply_markup=InlineKeyboardMarkup(
+            [[InlineKeyboardButton(tr(L, "btn_again"), callback_data="againh" if g.get("hard") else "again")]]
+        ),
     )
 
 
@@ -2601,6 +2685,7 @@ async def post_init(app):
         BotCommand("start", "Welcome message"),
         BotCommand("help", "How to play"),
         BotCommand("game", "Start a new game (in group)"),
+        BotCommand("hardgame", "Start a HARD mode game (in group)"),
         BotCommand("join", "Join the running game"),
         BotCommand("leaderboard", "Group leaderboard"),
         BotCommand("mystats", "Your stats and badges"),
@@ -2633,7 +2718,7 @@ def main():
         ("topplayers", topplayers_cmd), ("topgroup", topgroup_cmd), ("settings", settings_cmd),
         ("truth", truth_cmd), ("dare", dare_cmd), ("wyr", wyr_cmd), ("rate", rate_cmd),
         ("admin", admin_cmd), ("broadcast", broadcast_cmd), ("dicebonus", dicebonus_cmd),
-        ("fee", fee_cmd), ("out", out_cmd),
+        ("fee", fee_cmd), ("out", out_cmd), ("hardgame", hardgame_cmd),
     ]:
         app.add_handler(CommandHandler(name, fn))
     app.add_handler(CallbackQueryHandler(guess_cb, pattern=r"^gs:"))
@@ -2645,7 +2730,7 @@ def main():
     app.add_handler(CallbackQueryHandler(lb_cb, pattern=r"^lb:"))
     app.add_handler(CallbackQueryHandler(mystats_cb, pattern=r"^ms:"))
     app.add_handler(CallbackQueryHandler(set_cb, pattern=r"^set:"))
-    app.add_handler(CallbackQueryHandler(again_cb, pattern=r"^again$"))
+    app.add_handler(CallbackQueryHandler(again_cb, pattern=r"^again(h)?$"))
     app.add_handler(ChatMemberHandler(my_chat_member_cb, ChatMemberHandler.MY_CHAT_MEMBER))
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND & filters.ChatType.PRIVATE, dm_text))
     app.run_polling(allowed_updates=Update.ALL_TYPES)
