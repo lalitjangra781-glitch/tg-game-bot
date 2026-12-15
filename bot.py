@@ -566,6 +566,7 @@ T = {
         "truth_head": "🤔 <b>TRUTH</b> for {name}:\n\n{q}\n\nSach sach batana! 😏",
         "dare_head": "🔥 <b>DARE</b> for {name}:\n\n{q}\n\nHimmat hai to karke dikhao! 💪",
         "wyr_q": "🤔 Aap kya choose karoge?",
+        "wyr18_q": "🔞 18+ — Aap kya choose karoge?",
         "lobby_hard": "🔥 <b>Guess The Statement — HARD MODE</b> shuru!\n\nJoin karne ke liye /join dabao. Time: {join} second.\nMinimum {minp} players chahiye.\n\n⚡ Har player target ke liye <b>2 statements</b> dega ({hsecs} sec)\n🔀 Saari statements mix hongi\n🎯 Har naam ko <b>2 baar</b> choose karna padega\n🎁 Saare guess sahi = <b>+5 bonus</b>\n\nHar player ek baar target banega! 🔥",
         "round_ann_hard": "🔥 <b>HARD Round {n}/{total}</b> — target select ho gaya! (naam sirf DM me dikhega 🤫)\n📝 Type: <b>{stype}</b>\n\n{tags}\n\nNeeche button dabake mere DM me aao aur target ke liye <b>2 statements</b> do.\n⏱ Tumhare paas {secs} second hain.",
         "dm_prompt_hard": "🎯 Round {n} ka target hai: <b>{target}</b>\n\n🔥 HARD MODE — statement <b>{k}/2</b>\n📝 Type: <b>{stype}</b> — {desc}\n\nUske baare me statement #{k} likh ke bhejo (1 message, {secs} sec ke andar).\nExample: '{example}'",
@@ -641,6 +642,7 @@ T = {
         "truth_head": "🤔 <b>TRUTH</b> for {name}:\n\n{q}\n\nBe honest! 😏",
         "dare_head": "🔥 <b>DARE</b> for {name}:\n\n{q}\n\nShow some courage! 💪",
         "wyr_q": "🤔 Would you rather...?",
+        "wyr18_q": "🔞 18+ — Would you rather...?",
         "lobby_hard": "🔥 <b>Guess The Statement — HARD MODE</b> is starting!\n\nSend /join to play. Time: {join} seconds.\nMinimum {minp} players needed.\n\n⚡ Every player writes <b>2 statements</b> about the target ({hsecs} sec)\n🔀 All statements get mixed together\n🎯 Every name must be picked <b>twice</b>\n🎁 All guesses correct = <b>+5 bonus</b>\n\nEvery player becomes the target once! 🔥",
         "round_ann_hard": "🔥 <b>HARD Round {n}/{total}</b> — the target is chosen! (the name is shown only in DM 🤫)\n📝 Type: <b>{stype}</b>\n\n{tags}\n\nTap the button below, open my DM and send <b>2 statements</b> about the target.\n⏱ You have {secs} seconds.",
         "dm_prompt_hard": "🎯 Round {n} target: <b>{target}</b>\n\n🔥 HARD MODE — statement <b>{k}/2</b>\n📝 Type: <b>{stype}</b> — {desc}\n\nSend statement #{k} about them (1 message, within {secs} sec).\nExample: '{example}'",
@@ -720,6 +722,7 @@ HELP_TEXT = (
     "/topgroup — groups with the most games played\n"
     "/truth, /dare — truth or dare\n"
     "/wyr — would you rather poll\n"
+    "/wyr18plus — 🔞 18+ would you rather poll (adults only)\n"
     "/rate — rate yourself (or reply to someone to rate them)\n"
     "/help — show this message"
 )
@@ -1191,6 +1194,93 @@ WYR = {
         ("Sing in front of everyone", "Dance in front of everyone"),
         ("Always help everyone", "Always finish your own work first"),
         ("Go back to your childhood", "Jump straight to old age"),
+    ],
+}
+
+WYR18 = {      # 🔞 /wyr18plus (sirf adults ke liye: romantic, thoda suggestive aur dark; koi explicit baat nahi)
+    "hi": [
+        ("Ex ka raat 2 baje 'hi' message", "Crush ka raat 2 baje 'hi' message"),
+        ("Partner ke phone me raaz mil jana", "Partner ko aapke phone me raaz mil jana"),
+        ("Hamesha single par bilkul free", "Committed par thoda control me"),
+        ("Crush aapko friend zone kar de", "Aap kisi pyaare insaan ko friend zone karo"),
+        ("Pehli date pe bill aap bharo", "Pehli date pe bill partner bhare"),
+        ("Partner ka ex aapke group me", "Aapka ex partner ke group me"),
+        ("Relationship me zyada jealousy", "Relationship me kam attention"),
+        ("Surprise romantic dinner", "Surprise romantic trip"),
+        ("Ek hi insaan se zindagi bhar pyaar", "Har saal naya pyaar, naya mazaa"),
+        ("Partner ke ghar walon ko pehle impress karna", "Partner aapke ghar walon ko pehle impress kare"),
+        ("Open relationship", "Strictly committed relationship"),
+        ("Partner ka poora past jaan lena", "Partner ko aapka poora past pata chal jana"),
+        ("Pehle kiss me awkward ho jana", "Pehle kiss se pehle nervous hokar bhaag jana"),
+        ("Intimate mood me phone ring ho jana", "Intimate mood me koi room me aa jana"),
+        ("Lights off wala romantic mood", "Candle light wala romantic mood"),
+        ("Partner ke saath har raat cuddle", "Partner ke saath har subah chai date"),
+        ("Partner aapse zyada kamaye", "Aap partner se zyada kamao"),
+        ("Partner ko aapka sabse embarrassing raaz pata chale", "Partner ke dost ko aapka embarrassing raaz pata chale"),
+        ("Partner ke liye chupke se trip plan karna", "Partner ke liye chupke se surprise party plan karna"),
+        ("Lambe pyaar ke baad love marriage", "Arranged marriage aur baad me pyaar"),
+        ("Party me drink karke funny ban jana", "Party me sober rehkar sabko sambhalna"),
+        ("Har weekend raat bhar party", "Har weekend ghar pe cozy date night"),
+        ("Weekend sirf partner ke saath", "Weekend sirf doston ke saath"),
+        ("Partner ke saath 24 ghante ek kamre me", "Partner se 1 hafte door par roz video call"),
+        ("Long distance par 100% loyal", "Paas rehkar par thoda confusing"),
+        ("Pehli nazar ka pyaar", "Dosti se hua pyaar"),
+        ("Partner ki har baat pe jealous hona", "Partner ke jealous hone par chill rehna"),
+        ("Hamesha pehle message karne wala", "Hamesha message ka intezaar karne wala"),
+        ("Apni maut ki date jaanna", "Apni maut ka tareeka jaanna"),
+        ("Ek raaz jaan lena jo sab badal de", "Ek raaz se hamesha anjaan rehna"),
+        ("Sab kuch hamesha yaad rakhna", "Sab kuch ek din me bhool jana"),
+        ("Hamesha sach bolkar logon ko dukh dena", "Hamesha jhooth bolkar sabko khush rakhna"),
+        ("Sabko aapki sabse buri adat pata ho", "Sabko aapka sabse bada raaz pata ho"),
+        ("Ek din ke liye sabke mann ki baat sun pana", "Ek din ke liye kisi ki bhi aankhon se duniya dekhna"),
+        ("Doston ke saamne search history khul jana", "Ghar walon ke saamne gallery khul jana"),
+        ("Pyaar me dhokha khana par bahut seekhna", "Kabhi pyaar na milna par shanti se rehna"),
+        ("Ek baar dil tootna par lesson milna", "Dil tootne se bachna par kuch na seekhna"),
+        ("Kisi ko dhokha dena par kabhi pakde na jana", "Dhokha khana aur poora sach pata chal jana"),
+        ("Crush ko aapka guilty secret pata chale", "Boss ko aapka guilty secret pata chale"),
+        ("Pyaari par boring zindagi", "Risky par exciting zindagi"),
+    ],
+    "en": [
+        ("Get a 2 AM 'hi' from your ex", "Get a 2 AM 'hi' from your crush"),
+        ("Find secrets on your partner's phone", "Your partner finds secrets on your phone"),
+        ("Stay single but totally free", "Be committed but a little controlled"),
+        ("Your crush friend-zones you", "You friend-zone someone sweet"),
+        ("Pay the bill on the first date", "Your partner pays on the first date"),
+        ("Your partner's ex is in your friend group", "Your ex is in your partner's friend group"),
+        ("A relationship with more jealousy", "A relationship with less attention"),
+        ("A surprise romantic dinner", "A surprise romantic trip"),
+        ("One true love for your whole life", "A new love every year"),
+        ("Impress your partner's family first", "Your partner impresses your family first"),
+        ("An open relationship", "A strictly committed relationship"),
+        ("Know your partner's entire past", "Your partner knows your entire past"),
+        ("Be awkward at your first kiss", "Get too nervous and run away before your first kiss"),
+        ("Your phone rings during an intimate moment", "Someone walks in during an intimate moment"),
+        ("Romantic mood with lights off", "Romantic mood with candle light"),
+        ("Cuddle with your partner every night", "Have a chai date with your partner every morning"),
+        ("Your partner earns more than you", "You earn more than your partner"),
+        ("Your partner learns your most embarrassing secret", "Your partner's friend learns your embarrassing secret"),
+        ("Secretly plan a trip for your partner", "Secretly plan a surprise party for your partner"),
+        ("Love marriage after a long romance", "Arranged marriage with love coming later"),
+        ("Get drunk and become the funny one at a party", "Stay sober and take care of everyone at a party"),
+        ("Party all night every weekend", "A cozy date night at home every weekend"),
+        ("Spend the weekend only with your partner", "Spend the weekend only with your friends"),
+        ("Spend 24 hours in one room with your partner", "Stay apart for a week with daily video calls"),
+        ("Long distance but 100% loyal", "Living close but a little confusing"),
+        ("Love at first sight", "Love that grows from friendship"),
+        ("Be jealous about everything your partner does", "Stay chill when your partner is jealous"),
+        ("Always be the one who texts first", "Always be the one who waits for the text"),
+        ("Know the date you'll die", "Know how you'll die"),
+        ("Know one secret that changes everything", "Stay clueless about it forever"),
+        ("Remember everything forever", "Forget everything in a day"),
+        ("Always tell the truth and hurt people", "Always lie and keep everyone happy"),
+        ("Everyone knows your worst habit", "Everyone knows your biggest secret"),
+        ("Hear everyone's thoughts for a day", "See the world through anyone's eyes for a day"),
+        ("Your search history gets exposed to friends", "Your gallery gets exposed to your family"),
+        ("Get cheated on but learn a lot", "Never find love but live in peace"),
+        ("Have your heart broken once but learn a lesson", "Stay safe from heartbreak but learn nothing"),
+        ("Cheat and never get caught", "Be cheated on and learn the whole truth"),
+        ("Your crush learns your guilty secret", "Your boss learns your guilty secret"),
+        ("A sweet but boring life", "A risky but exciting life"),
     ],
 }
 
@@ -2026,6 +2116,14 @@ async def wyr_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_poll(question=tr(L, "wyr_q"), options=[a, b], is_anonymous=False)
 
 
+async def wyr18plus_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    if on_cooldown(update.effective_user.id, "fun", 4):
+        return
+    L = await chat_lang(update.effective_chat)
+    a, b = _pick(WYR18[L], ("w18", L))
+    await update.message.reply_poll(question=tr(L, "wyr18_q"), options=[a, b], is_anonymous=False)
+
+
 RATE_STAT_NAMES = {
     "hi": {"iq": "🧠 Detective IQ", "win": "🏆 Jeet Ki Taaqat", "trick": "🦊 Chaalbaazi",
            "comedy": "😂 Comedy Power", "luck": "🍀 Kismat"},
@@ -2696,6 +2794,7 @@ async def post_init(app):
         BotCommand("truth", "Get a random truth"),
         BotCommand("dare", "Get a random dare"),
         BotCommand("wyr", "Would you rather poll"),
+        BotCommand("wyr18plus", "18+ would you rather poll"),
         BotCommand("rate", "Rate yourself or reply to rate someone"),
         BotCommand("cancel", "Cancel the game"),
         BotCommand("fee", "Quit the running game"),
@@ -2716,7 +2815,7 @@ def main():
         ("start", start_cmd), ("help", help_cmd), ("game", game_cmd), ("join", join_cmd),
         ("cancel", cancel_cmd), ("leaderboard", leaderboard_cmd), ("mystats", mystats_cmd),
         ("topplayers", topplayers_cmd), ("topgroup", topgroup_cmd), ("settings", settings_cmd),
-        ("truth", truth_cmd), ("dare", dare_cmd), ("wyr", wyr_cmd), ("rate", rate_cmd),
+        ("truth", truth_cmd), ("dare", dare_cmd), ("wyr", wyr_cmd), ("wyr18plus", wyr18plus_cmd), ("rate", rate_cmd),
         ("admin", admin_cmd), ("broadcast", broadcast_cmd), ("dicebonus", dicebonus_cmd),
         ("fee", fee_cmd), ("out", out_cmd), ("hardgame", hardgame_cmd),
     ]:
