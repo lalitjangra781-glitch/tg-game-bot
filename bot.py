@@ -572,8 +572,8 @@ T = {
         "dare_head": "🔥 <b>DARE</b> for {name}:\n\n{q}\n\nHimmat hai to karke dikhao! 💪",
         "wyr_q": "🤔 Aap kya choose karoge?",
         "wyr18_q": "🔞 18+ — Would you rather...?",
-        "tl_lobby": "🎭 <b>2 Truths 1 Lie</b> shuru!\n\nJoin karne ke liye /join dabao. Time: {join} second.\nMinimum 2 players chahiye.\n\n✍️ Har round me ek player (writer) apne baare me 3 statements deta hai: <b>2 sach + 1 jhooth</b>\n🕵️ Baaki players jhooth pakadte hain (sirf 1 chance)\n🎁 Jhooth pakda = <b>+3</b> | Na pakda = writer ko <b>+1</b>\n\nHar player ek baar writer banega! 🔥",
-        "tl_not_enough": "❌ Sirf {n} player join hue. 2 Truths 1 Lie ke liye minimum 2 chahiye. Game cancel.",
+        "tl_lobby": "🎭 <b>2 Truths 1 Lie</b> shuru!\n\nJoin karne ke liye /join dabao. Time: {join} second.\n<b>Sirf 2 players</b> khel sakte hain.\n\n✍️ Har round me ek player (writer) apne baare me 3 statements deta hai: <b>2 sach + 1 jhooth</b>\n🕵️ Baaki players jhooth pakadte hain (sirf 1 chance)\n🎁 Jhooth pakda = <b>+3</b> | Na pakda = writer ko <b>+1</b>\n\nHar player ek baar writer banega! 🔥",
+        "tl_not_enough": "❌ {msg}. Game cancel.",
         "tl_started": "🚀 <b>Game shuru!</b>\n\nPlayers ({total}):\n{plist}\n\nTotal <b>{total} rounds</b> — har player ek baar writer banega.",
         "tl_round_ann": "🎭 <b>Round {n}/{total}</b>\n✍️ Writer: {writer}\n🕵️ Guesser: {guessers}\n\n{writer}, neeche button dabake mere DM me aao aur apne baare me (ya usse related) <b>3 statements</b> do: <b>2 sach aur 1 jhooth</b>!\n⏱ Statements dene ke liye {secs} second hain.",
         "tl_p1": "🎭 Round {n} — tum writer ho!\n\nApne baare me (ya usse related) <b>3 statements</b> do: 2 sach + 1 jhooth.\n\n👉 Ab <b>1st TRUTH</b> (sach) bhejo (1 message).",
@@ -587,7 +587,7 @@ T = {
         "tl_locked": "Jawab lock ho gaya 🔒",
         "tl_not_guesser": "Sirf guessers guess kar sakte hain! 🕵️",
         "tl_already": "Tum guess kar chuke ho.",
-        "tl_result": "🏁 <b>Round {n} — Result</b>\n\n🎭 LIE thi: <b>#{k}</b> — {text}\n\n{gains}",
+        "tl_result": "🏁 <b>Round {n} — Result</b>\n\n🎭 LIE thi: <b>#{k}</b> — {text}\n\n{guesses}\n\n{gains}",
         "tl_gain": "⭐ {name}: <b>+{p}</b> points",
         "tl_nogain": "😶 Is round me kisi ko points nahi mile.",
         "tl_few_left": "😬 Players kam reh gaye (minimum 2 chahiye), game band!",
@@ -667,8 +667,8 @@ T = {
         "dare_head": "🔥 <b>DARE</b> for {name}:\n\n{q}\n\nShow some courage! 💪",
         "wyr_q": "🤔 Would you rather...?",
         "wyr18_q": "🔞 18+ — Would you rather...?",
-        "tl_lobby": "🎭 <b>2 Truths 1 Lie</b> is starting!\n\nSend /join to play. Time: {join} seconds.\nMinimum 2 players needed.\n\n✍️ Each round one player (the writer) gives 3 statements about themselves: <b>2 truths + 1 lie</b>\n🕵️ Everyone else tries to spot the lie (only 1 chance)\n🎁 Spot the lie = <b>+3</b> | Miss it = <b>+1</b> for the writer\n\nEvery player becomes the writer once! 🔥",
-        "tl_not_enough": "❌ Only {n} player(s) joined. 2 Truths 1 Lie needs at least 2. Game cancelled.",
+        "tl_lobby": "🎭 <b>2 Truths 1 Lie</b> is starting!\n\nSend /join to play. Time: {join} seconds.\n<b>Only 2 players</b> can play.\n\n✍️ Each round one player (the writer) gives 3 statements about themselves: <b>2 truths + 1 lie</b>\n🕵️ Everyone else tries to spot the lie (only 1 chance)\n🎁 Spot the lie = <b>+3</b> | Miss it = <b>+1</b> for the writer\n\nEvery player becomes the writer once! 🔥",
+        "tl_not_enough": "❌ {msg}. Game cancelled.",
         "tl_started": "🚀 <b>Game on!</b>\n\nPlayers ({total}):\n{plist}\n\n<b>{total} rounds</b> in total — every player becomes the writer once.",
         "tl_round_ann": "🎭 <b>Round {n}/{total}</b>\n✍️ Writer: {writer}\n🕵️ Guesser: {guessers}\n\n{writer}, tap the button below, open my DM and send <b>3 statements</b> about yourself (or related to you): <b>2 truths and 1 lie</b>!\n⏱ You have {secs} seconds to send them.",
         "tl_p1": "🎭 Round {n} — you are the writer!\n\nGive <b>3 statements</b> about yourself (or related to you): 2 truths + 1 lie.\n\n👉 Send your <b>1st TRUTH</b> now (1 message).",
@@ -682,7 +682,7 @@ T = {
         "tl_locked": "Answer locked 🔒",
         "tl_not_guesser": "Only the guessers can answer! 🕵️",
         "tl_already": "You've already guessed.",
-        "tl_result": "🏁 <b>Round {n} — Result</b>\n\n🎭 The LIE was: <b>#{k}</b> — {text}\n\n{gains}",
+        "tl_result": "🏁 <b>Round {n} — Result</b>\n\n🎭 The LIE was: <b>#{k}</b> — {text}\n\n{guesses}\n\n{gains}",
         "tl_gain": "⭐ {name}: <b>+{p}</b> points",
         "tl_nogain": "😶 Nobody gained points this round.",
         "tl_few_left": "😬 Not enough players left (minimum 2), the game is over!",
@@ -753,8 +753,9 @@ HELP_TEXT = (
     "<b>Commands</b>\n"
     "/game — start a new game (in a group)\n"
     "/hardgame — HARD mode: 2 statements each, every name picked twice, +5 bonus for a perfect round\n"
-    "/2truth1lie — 2 Truths 1 Lie game (2+ players): spot the lie, +3 points\n"
+    "/2truth1lie — 2 Truths 1 Lie game (exactly 2 players): spot the lie, +3 points\n"
     "/join — join the game\n"
+    "/fp — force start (game creator only, starts immediately if min players joined)\n"
     "/cancel — stop the game (starter or admin)\n"
     "/fee — quit the running game\n"
     "/out — remove a player (creator/admin: reply to them or /out @username)\n"
@@ -2334,9 +2335,38 @@ async def join_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if user.id in g["players"]:
         await update.message.reply_text(tr(L, "already_joined"))
         return
+    # 2truth1lie: sirf 2 players allowed
+    if g.get("tl") and len(g["players"]) >= 2:
+        await update.message.reply_text("Maximum 2 players allowed for 2 Truths 1 Lie! 🎭" if L == "en" else "2 Truths 1 Lie ke liye sirf 2 players allowed! 🎭")
+        return
     g["players"][user.id] = name_of(user)
     g["usernames"][user.id] = (user.username or "").lower()
     await update.message.reply_text(tr(L, "joined", name=name_of(user), n=len(g["players"])))
+    # 2truth1lie: jaise hi 2 players join hue, game shuru
+    if g.get("tl") and len(g["players"]) == 2:
+        g["force_start"] = True
+
+
+async def fp_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    """Force Play - Game creator turant game shuru kar sakta hai"""
+    chat = update.effective_chat
+    user = update.effective_user
+    if chat.type == "private":
+        return
+    g = games.get(chat.id)
+    L = g["lang"] if g else await chat_lang(chat)
+    if not g or g["phase"] != "join":
+        await update.message.reply_text("No game is currently in join phase." if L == "en" else "Abhi koi game join phase me nahi hai.")
+        return
+    if user.id != g["starter"]:
+        await update.message.reply_text("Only the game creator can use /fp!" if L == "en" else "Sirf game creator hi /fp use kar sakta hai!")
+        return
+    min_players = 2 if g.get("tl") else g["cfg"]["minp"]
+    if len(g["players"]) < min_players:
+        await update.message.reply_text(f"Need at least {min_players} players to start!" if L == "en" else f"Kam se kam {min_players} players chahiye!")
+        return
+    g["force_start"] = True
+    await update.message.reply_text("🚀 Starting the game now!" if L == "en" else "🚀 Game ab shuru ho raha hai!")
 
 
 async def cancel_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -2459,12 +2489,17 @@ async def run_game(app, chat_id):
     try:
         # 1) JOIN PHASE
         join = cfg["join"]
-        if join > 30:
-            await asyncio.sleep(join - 30)
-            await say(bot, chat_id, tr(L, "warn30"))
-            await asyncio.sleep(30)
-        else:
-            await asyncio.sleep(join)
+        elapsed = 0
+        interval = 1  # har second check karenge force_start
+        
+        while elapsed < join:
+            if g.get("force_start"):
+                break
+            await asyncio.sleep(interval)
+            elapsed += interval
+            # 30 second warning (agar force start nahi hua)
+            if elapsed == join - 30 and not g.get("force_start"):
+                await say(bot, chat_id, tr(L, "warn30"))
 
         players = g["players"]
         if len(players) < cfg["minp"]:
@@ -2840,16 +2875,23 @@ async def run_tl_game(app, chat_id):
     L, cfg = g["lang"], g["cfg"]
     try:
         join = cfg["join"]
-        if join > 30:
-            await asyncio.sleep(join - 30)
-            await say(bot, chat_id, tr(L, "warn30"))
-            await asyncio.sleep(30)
-        else:
-            await asyncio.sleep(join)
+        elapsed = 0
+        interval = 1
+        
+        while elapsed < join:
+            if g.get("force_start"):
+                break
+            await asyncio.sleep(interval)
+            elapsed += interval
+            if elapsed == join - 30 and not g.get("force_start"):
+                await say(bot, chat_id, tr(L, "warn30"))
 
         players = g["players"]
-        if len(players) < 2:
-            await say(bot, chat_id, tr(L, "tl_not_enough", n=len(players)))
+        # 2 Truths 1 Lie: exactly 2 players chahiye
+        if len(players) != 2:
+            msg = "Only 1 player joined" if len(players) == 1 else ("More than 2 players joined" if len(players) > 2 else "No players joined")
+            msg_hi = "Sirf 1 player join hua" if len(players) == 1 else ("2 se zyada players join ho gaye" if len(players) > 2 else "Koi bhi player join nahi hua")
+            await say(bot, chat_id, tr(L, "tl_not_enough", msg=msg_hi if L == "hi" else msg, n=len(players)))
             return
 
         g["scores"] = {u: 0 for u in players}
@@ -2941,18 +2983,30 @@ async def play_tl_round(bot, chat_id, g, n, total, writer):
 
     # ---- result + points ----
     gains = {}
+    guess_lines = []
     for u, idx in g["tl_guesses"].items():
+        guess_text = f"🕵️ <b>{html.escape(players[u])}</b> selected: <b>#{idx + 1}</b>"
         bump(g, u, "asked")
         if idx + 1 == lie_no:                    # lie pakdi: guesser +3
             g["scores"][u] += POINTS_TL_GUESS
             gains[u] = gains.get(u, 0) + POINTS_TL_GUESS
             bump(g, u, "right")
+            guess_text += " ✅ (correct!)"
         else:                                    # lie nahi pakdi: writer +1
             g["scores"][writer] += POINTS_TL_FOOL
             gains[writer] = gains.get(writer, 0) + POINTS_TL_FOOL
             bump(g, writer, "fooled")
+            guess_text += " ❌ (wrong)"
+        guess_lines.append(guess_text)
+    
+    # Jo guessers ne guess nahi kiya
+    for u in guessers:
+        if u not in g["tl_guesses"]:
+            guess_lines.append(f"🕵️ <b>{html.escape(players[u])}</b>: no guess")
+    
+    guess_txt = "\n".join(guess_lines) if guess_lines else "Kisi ne guess nahi kiya"
     gain_txt = "\n".join(tr(L, "tl_gain", name=html.escape(players[u]), p=p) for u, p in gains.items()) or tr(L, "tl_nogain")
-    await say(bot, chat_id, tr(L, "tl_result", n=n, k=lie_no, text=html.escape(items[lie_no - 1][0]), gains=gain_txt))
+    await say(bot, chat_id, tr(L, "tl_result", n=n, k=lie_no, text=html.escape(items[lie_no - 1][0]), guesses=guess_txt, gains=gain_txt))
 
 
 async def tl_guess_cb(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -3008,6 +3062,7 @@ async def post_init(app):
         BotCommand("hardgame", "Start a HARD mode game (in group)"),
         BotCommand("2truth1lie", "Play 2 Truths 1 Lie (in group)"),
         BotCommand("join", "Join the running game"),
+        BotCommand("fp", "Force start game (creator only)"),
         BotCommand("leaderboard", "Group leaderboard"),
         BotCommand("mystats", "Your stats and badges"),
         BotCommand("dicebonus", "Free points - roll the dice (once in 24h)"),
@@ -3036,7 +3091,7 @@ def main():
     app = ApplicationBuilder().token(TOKEN).post_init(post_init).build()
     for name, fn in [
         ("start", start_cmd), ("help", help_cmd), ("game", game_cmd), ("join", join_cmd),
-        ("cancel", cancel_cmd), ("leaderboard", leaderboard_cmd), ("mystats", mystats_cmd),
+        ("fp", fp_cmd), ("cancel", cancel_cmd), ("leaderboard", leaderboard_cmd), ("mystats", mystats_cmd),
         ("topplayers", topplayers_cmd), ("topgroup", topgroup_cmd), ("settings", settings_cmd),
         ("truth", truth_cmd), ("dare", dare_cmd), ("wyr", wyr_cmd), ("wyr18plus", wyr18plus_cmd), ("rate", rate_cmd),
         ("admin", admin_cmd), ("broadcast", broadcast_cmd), ("dicebonus", dicebonus_cmd),
