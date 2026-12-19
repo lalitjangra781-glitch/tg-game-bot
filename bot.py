@@ -1659,7 +1659,6 @@ RATE_TITLES = {
         ["গ্রুপ কিংবদন্তি", "পরম বস", "শীর্ষ-স্তরের আইকন"],
     ],
 }
-}
 RATE_COMMENTS = {
     "hi": [
         ["Thoda aur mehnat chahiye! 😅", "Abhi to shuruaat hai bhai 😄", "Koi baat nahi, agli baar better! 💪"],
