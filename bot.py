@@ -72,7 +72,7 @@ _file_lock = threading.RLock()
 GROUPS_KEY = "__groups__"      # groups ki info (title, games, active)
 SETTINGS_KEY = "__settings__"  # har group ki settings
 DICE_KEY = "__dice__"          # /dicebonus: kis user ne last kab claim kiya
-DICE_COOLDOWN = 24 * 3600      # 24 ghante me ek hi baar
+DICE_COOLDOWN = 12 * 3600      # 12 ghante me ek hi baar
 META_KEYS = {GROUPS_KEY, SETTINGS_KEY, DICE_KEY}
 
 IST = timezone(timedelta(hours=5, minutes=30))
@@ -2652,6 +2652,78 @@ async def tl_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await start_lobby(context.application, chat.id, chat.title, update.effective_user.id, tl=True)
 
 
+async def allgames_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    """Shows all three games with buttons to start them"""
+    chat = update.effective_chat
+    if chat.type == "private":
+        await update.message.reply_text(
+            "🎮 <b>Available Games:</b>\n\n"
+            "These games are played in groups. Add me to a group to play!\n\n"
+            "🎯 <b>Classic Game</b>\n"
+            "Test your knowledge with fun trivia questions. Easy to play, perfect for everyone.\n\n"
+            "⚡ <b>Hard Mode</b>\n"
+            "Challenge yourself with tougher questions. For players who want more difficulty.\n\n"
+            "🎭 <b>2 Truths 1 Lie</b>\n"
+            "Guess which statement is the lie. A fun game of deception and intuition.",
+            parse_mode="HTML"
+        )
+        return
+    
+    # Group me hai
+    g = games.get(chat.id)
+    if g:
+        if not on_cooldown(update.effective_user.id, "game", 10):
+            await update.message.reply_text(tr(g["lang"], "running"))
+        return
+    
+    keyboard = [
+        [InlineKeyboardButton("🎯 Classic Game", callback_data="startgame:normal")],
+        [InlineKeyboardButton("⚡ Hard Mode", callback_data="startgame:hard")],
+        [InlineKeyboardButton("🎭 2 Truths 1 Lie", callback_data="startgame:tl")]
+    ]
+    
+    await update.message.reply_text(
+        "🎮 <b>Choose a Game to Play:</b>\n\n"
+        "🎯 <b>Classic Game</b>\n"
+        "Test your knowledge with fun trivia questions. Easy to play, perfect for everyone.\n\n"
+        "⚡ <b>Hard Mode</b>\n"
+        "Challenge yourself with tougher questions. For players who want more difficulty.\n\n"
+        "🎭 <b>2 Truths 1 Lie</b>\n"
+        "Guess which statement is the lie. A fun game of deception and intuition.\n\n"
+        "👇 <b>Click a button to start:</b>",
+        reply_markup=InlineKeyboardMarkup(keyboard),
+        parse_mode="HTML"
+    )
+
+
+async def allgames_cb(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    """Handles button clicks from /allgames command"""
+    q = update.callback_query
+    chat = update.effective_chat
+    
+    if chat.id in games:
+        await q.answer("A game is already running!", show_alert=True)
+        return
+    
+    await q.answer()
+    try:
+        await q.edit_message_reply_markup(reply_markup=None)
+    except Exception:
+        pass
+    
+    await touch_group(chat)
+    
+    # Extract game type from callback data
+    game_type = q.data.split(":")[1]
+    
+    if game_type == "normal":
+        await start_lobby(context.application, chat.id, chat.title, q.from_user.id)
+    elif game_type == "hard":
+        await start_lobby(context.application, chat.id, chat.title, q.from_user.id, hard=True)
+    elif game_type == "tl":
+        await start_lobby(context.application, chat.id, chat.title, q.from_user.id, tl=True)
+
+
 async def again_cb(update: Update, context: ContextTypes.DEFAULT_TYPE):
     q = update.callback_query
     chat = update.effective_chat
@@ -3406,6 +3478,7 @@ async def post_init(app):
         BotCommand("game", "Start A New Game"),
         BotCommand("hardgame", "Start a HARD Mode Game"),
         BotCommand("2truth1lie", "Play 2 Truths 1 Lie"),
+        BotCommand("allgames", "View All Available Games"),
         BotCommand("join", "Join the running game"),
         BotCommand("fp", "Force Start game"),
         BotCommand("leaderboard", "Group Leaderboard"),
@@ -3441,10 +3514,12 @@ def main():
         ("truth", truth_cmd), ("dare", dare_cmd), ("wyr", wyr_cmd), ("wyr18plus", wyr18plus_cmd), ("rate", rate_cmd),
         ("admin", admin_cmd), ("broadcast", broadcast_cmd), ("dicebonus", dicebonus_cmd),
         ("fee", fee_cmd), ("out", out_cmd), ("hardgame", hardgame_cmd), ("2truth1lie", tl_cmd),
+        ("allgames", allgames_cmd),
     ]:
         app.add_handler(CommandHandler(name, fn))
     app.add_handler(CallbackQueryHandler(guess_cb, pattern=r"^gs:"))
     app.add_handler(CallbackQueryHandler(tl_guess_cb, pattern=r"^tl:"))
+    app.add_handler(CallbackQueryHandler(allgames_cb, pattern=r"^startgame:"))
     app.add_handler(CallbackQueryHandler(react_cb, pattern=r"^rx:"))
     app.add_handler(CallbackQueryHandler(topplayers_cb, pattern=r"^tp:"))
     app.add_handler(CallbackQueryHandler(topgroup_cb, pattern=r"^tg:"))
