@@ -2262,7 +2262,7 @@ async def dicebonus_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
         f"🎁 <b>FREE POINTS</b>\n{LINE}\n"
         f"🎲 {mention(user.id, name_of(user))} rolled a <b>{value}</b>!\n"
         f"⭐ <b>+{value} points</b> added to your score\n"
-        f"⏳ Next free roll in 24 hours"
+        f"⏳ Next free roll in 12 hours"
     )
     if new_badges:
         text += f"\n\n🏅 New badge: {', '.join(new_badges)}"
@@ -2660,11 +2660,11 @@ async def allgames_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
             "🎮 <b>Available Games:</b>\n\n"
             "These games are played in groups. Add me to a group to play!\n\n"
             "🎯 <b>Classic Game</b>\n"
-            "Test your knowledge with fun trivia questions. Easy to play, perfect for everyone.\n\n"
+            "One player becomes the target. Everyone else sends one secret statement about them. The target has to guess who sent each statement..\n\n"
             "⚡ <b>Hard Mode</b>\n"
-            "Challenge yourself with tougher questions. For players who want more difficulty.\n\n"
+            "Same as Classic, but everyone sends two secret statements instead of one..\n\n"
             "🎭 <b>2 Truths 1 Lie</b>\n"
-            "Guess which statement is the lie. A fun game of deception and intuition.",
+            "Two players play together. One shares three statements: two are true and one is a lie. The other player must find the lie!",
             parse_mode="HTML"
         )
         return
@@ -2685,11 +2685,11 @@ async def allgames_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text(
         "🎮 <b>Choose a Game to Play:</b>\n\n"
         "🎯 <b>Classic Game</b>\n"
-        "Test your knowledge with fun trivia questions. Easy to play, perfect for everyone.\n\n"
+        "One player becomes the target. Everyone else sends one secret statement about them. The target has to guess who sent each statement.\n\n"
         "⚡ <b>Hard Mode</b>\n"
-        "Challenge yourself with tougher questions. For players who want more difficulty.\n\n"
+        "Same as Classic, but everyone sends two secret statements instead of one..\n\n"
         "🎭 <b>2 Truths 1 Lie</b>\n"
-        "Guess which statement is the lie. A fun game of deception and intuition.\n\n"
+        "Two players play together. One shares three statements: two are true and one is a lie. The other player must find the lie!\n\n"
         "👇 <b>Click a button to start:</b>",
         reply_markup=InlineKeyboardMarkup(keyboard),
         parse_mode="HTML"
